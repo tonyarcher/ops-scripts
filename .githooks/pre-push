@@ -1,0 +1,33 @@
+#!/bin/sh
+# Local pre-push gate: whitespace plus verify.py over what this push carries.
+# Enable once with: git config core.hooksPath .githooks
+# Bypass once with: git push --no-verify
+set -u
+fail=0
+checked=0
+check_range() {
+    git diff --check "$1" || fail=1
+    checked=1
+}
+if [ -t 0 ]; then
+    git diff --check || fail=1
+else
+    while read -r _ local_sha _ remote_sha; do
+        if [ "$local_sha" = "0000000000000000000000000000000000000000" ]; then
+            continue
+        fi
+        if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
+            base=$(git merge-base "$local_sha" origin/main 2>/dev/null || git merge-base "$local_sha" origin/master 2>/dev/null || true)
+            if [ -n "$base" ]; then
+                check_range "$base..$local_sha"
+            fi
+        else
+            check_range "$remote_sha..$local_sha"
+        fi
+    done
+    if [ "$checked" = "0" ]; then
+        git diff --check || fail=1
+    fi
+fi
+python verify.py || fail=1
+exit "$fail"

@@ -1,0 +1,11 @@
+# Gitleaks allowlist for intentional fake secrets.
+#
+# dotfiles/tests/test_config_sync.py carries fake credential *shapes* to prove
+# the repo's own credential patterns match real formats and spare ordinary
+# prose. The rule below ignores only lines holding the fake fixture value, in
+# that file: any other value on any other line still reports.
+[allowlist]
+description = "fake api_key shape in credential-pattern tests"
+paths = ['''dotfiles/tests/test_config_sync\.py''']
+regexTarget = "line"
+regexes = ['''abcdefghijklmnop1234''']

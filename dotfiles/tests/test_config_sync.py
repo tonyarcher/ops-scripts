@@ -36,7 +36,7 @@ SECRET_PATTERNS: dict[str, str] = {
 # rather than passing vacuously.
 SECRET_SHAPES: dict[str, tuple[str, ...]] = {
     "api key": (
-        '{"api_key": "abcdefghijklmnop1234"}',
+        '{"api_key": "abcdefghijklmnop1234"}',  # gitleaks:allow - fake shape for pattern tests
         '{"API-KEY":"abcdefghijklmnop"}',
     ),
     "password": ('{"password": "hunter2hunter2"}', '{"password":"supersecretvalue1"}'),

@@ -4,7 +4,7 @@
 # JDK 21, Gradle 9.4 (official zip), rustup, git-delta, gitleaks, osv-scanner,
 # ast-grep, and the formatters/linters verify.py runs: shellcheck, shfmt,
 # hadolint, taplo, ktlint, prettier, PSScriptAnalyzer. uv puts
-# ruff/mypy/sqlfluff/yamllint
+# ruff/mypy/ty/sqlfluff/yamllint
 # in ~/.local/bin; this script persists that
 # directory on the user PATH so OpenCode and new shells can find ruff.
 # Also installs the user-wide AGENTS.md pointer (symlink or copy).
@@ -184,7 +184,7 @@ function Install-UvToolset {
         Write-Host '    skip: uv not on PATH'
         return
     }
-    foreach ($pkg in @('ruff', 'mypy', 'sqlfluff', 'yamllint')) {
+    foreach ($pkg in @('ruff', 'mypy', 'ty', 'sqlfluff', 'yamllint')) {
         if ((-not $Force) -and (Test-ToolUsable $pkg)) {
             Write-Host "    already have $pkg -- skip"
             continue
@@ -421,7 +421,7 @@ Install-Fzf
 Write-Host '==> Gradle (official zip)'
 Install-Gradle
 
-Write-Host '==> python tools (ruff, mypy, sqlfluff, yamllint) via uv'
+Write-Host '==> python tools (ruff, mypy, ty, sqlfluff, yamllint) via uv'
 Install-UvToolset
 
 Write-Host '==> review tools (gitleaks, osv-scanner, delta, ast-grep)'
@@ -439,6 +439,18 @@ Install-PSScriptAnalyzer
 
 Write-Host '==> user-wide AGENTS.md (OpenCode pointer)'
 Install-AgentsMd
+
+Write-Host '==> repo git hooks (.githooks)'
+if ($DryRun) {
+    Write-Host '    would git config core.hooksPath .githooks'
+}
+elseif (Get-Command git -ErrorAction SilentlyContinue) {
+    git -C $RepoRoot config core.hooksPath .githooks
+    Write-Host '    git hooks: core.hooksPath=.githooks'
+}
+else {
+    Write-Host '    skip: git not on PATH'
+}
 
 Write-Host 'Done. Restart the shell so the new PATH entries take effect.'
 Write-Host 'Then run windows/scripts/install-profile.ps1 for the PowerShell profile.'

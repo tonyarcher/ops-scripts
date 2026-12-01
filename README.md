@@ -52,6 +52,21 @@ New site, API, importer, and server work is Python. TypeScript is only for brows
 
 Agents: see `AGENTS.md`.
 
+## Git hooks and CI
+
+```
+git config core.hooksPath .githooks   # enable the versioned pre-push hook
+```
+
+The installers do this for the checkout they run from
+(`dotfiles/setup.sh`, `windows/scripts/install-tools.ps1`,
+`macos/install-tools.sh`). The hook runs `git diff --check` over the
+pushed range plus `python verify.py`. Bypass once with
+`git push --no-verify`. GitHub Actions runs `python verify.py --strict`
+and every `test_*.py` file (with `SKIP_CONFIG_SYNC=1`, so the opencode
+config-sync test that compares against the live machine config stays a
+local-only check).
+
 ## Contents
 
 - `importers/mastodon/follow-hashtags/` — bulk-follow Mastodon hashtags from a file, another account's followed_tags, and/or trending tags. Python, dry-run by default.

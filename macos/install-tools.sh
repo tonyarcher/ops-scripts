@@ -80,9 +80,9 @@ install_formulae() {
 }
 
 install_uv_tools() {
-    echo "==> python tools (ruff, mypy, sqlfluff, yamllint) via uv"
+    echo "==> python tools (ruff, mypy, ty, sqlfluff, yamllint) via uv"
     if [ "$DRY_RUN" -eq 1 ]; then
-        echo "    would uv tool install ruff mypy sqlfluff yamllint"
+        echo "    would uv tool install ruff mypy ty sqlfluff yamllint"
         return 0
     fi
     if ! command -v uv >/dev/null 2>&1; then
@@ -91,6 +91,7 @@ install_uv_tools() {
     fi
     uv tool install ruff
     uv tool install mypy
+    uv tool install ty
     uv tool install sqlfluff
     uv tool install yamllint
     export PATH="$HOME/.local/bin:$PATH"
@@ -140,10 +141,28 @@ install_agents() {
     "$py" "${args[@]}"
 }
 
+install_git_hooks() {
+    echo "==> repo git hooks (.githooks)"
+    if [ "$DRY_RUN" -eq 1 ]; then
+        echo "    would git -C $REPO_ROOT config core.hooksPath .githooks"
+        return 0
+    fi
+    if [ ! -d "$REPO_ROOT/.githooks" ]; then
+        echo "    skip: no .githooks dir in $REPO_ROOT"
+        return 0
+    fi
+    if ! command -v git >/dev/null 2>&1; then
+        echo "error: git not on PATH after brew bundle" >&2
+        exit 1
+    fi
+    git -C "$REPO_ROOT" config core.hooksPath .githooks
+    echo "    git hooks: core.hooksPath=.githooks"
+}
+
 print_next() {
     echo
     echo "Done. Open a new terminal so PATH picks up brew, uv, and rustup."
-    echo "uv tools (ruff, mypy, sqlfluff, yamllint):  export PATH=\"\$HOME/.local/bin:\$PATH\""
+    echo "uv tools (ruff, mypy, ty, sqlfluff, yamllint):  export PATH=\"\$HOME/.local/bin:\$PATH\""
     echo "Java (keg-only):  export PATH=\"\$(brew --prefix openjdk@21)/bin:\$PATH\""
     echo "python alias:     export PATH=\"\$(brew --prefix python)/libexec/bin:\$PATH\""
     echo "WireGuard app:    brew install --cask wireguard   (or the App Store)"
@@ -160,4 +179,5 @@ install_formulae
 install_uv_tools
 install_prettier
 install_agents
+install_git_hooks
 print_next

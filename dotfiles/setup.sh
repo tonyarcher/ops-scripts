@@ -112,6 +112,7 @@ if [ "$INSTALL_TOOLS" = "--install-tools" ]; then
     if command -v uv >/dev/null 2>&1; then
         uv tool install ruff
         uv tool install mypy
+        uv tool install ty
         uv tool install sqlfluff
         uv tool install yamllint
     fi
@@ -175,6 +176,13 @@ fi
 
 # --- 3b. User-wide AGENTS.md (always; OpenCode reads ~/.config/opencode/AGENTS.md)
 install_agents_md
+
+# --- 3c. Repo git hooks (always; versioned in .githooks) -------------------------
+REPO_ROOT="$(cd "$DOTFILES_DIR/.." && pwd)"
+if [ -d "$REPO_ROOT/.githooks" ] && command -v git >/dev/null 2>&1; then
+    git -C "$REPO_ROOT" config core.hooksPath .githooks
+    echo "git hooks: core.hooksPath=.githooks"
+fi
 
 # --- 4. Locale fix (avoids the "locale not supported" warning) --------------------
 if [ -z "${LANG:-}" ] && command -v locale-gen >/dev/null 2>&1; then

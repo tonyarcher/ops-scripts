@@ -1,0 +1,209 @@
+name: CI
+
+# Pinned to ubuntu-24.04 rather than ubuntu-latest. The `latest` label is
+# scheduled to move to Ubuntu 26, and an OS change under a green workflow is
+# exactly the kind of surprise that should arrive as a commit rather than as
+# a surprise. Move to ubuntu-26.04 deliberately, once it has been exercised.
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+# Cancels an in-progress run when the same ref is pushed again.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    verify:
+        name: Verify (formatters and linters)
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  # gitleaks scans the history, not only the working tree, so a
+                  # shallow clone would hide a secret that was committed and later
+                  # removed. That is the case the scan exists to catch.
+                  fetch-depth: 0
+            - uses: actions/setup-python@v7
+              with:
+                  python-version: '3.12'
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: '24'
+
+            - name: Install prettier
+              # No package.json here, so no `npm ci`: install the formatter globally.
+              run: npm install -g prettier
+
+            - name: Install Python tools
+              run: python -m pip install --upgrade pip ruff mypy yamllint ty
+
+            - name: Install shellcheck
+              run: |
+                  if ! command -v shellcheck >/dev/null 2>&1; then
+                    sudo apt-get update
+                    sudo apt-get install -y shellcheck
+                  fi
+
+            # Downloaded on cache miss and cached; bump the cache key to refresh the
+            # resolved tool versions. The downloader still resolves the latest release
+            # on a miss (asset-name globs handle upstream renames) so a refresh picks
+            # up current binaries without hardcoding asset filenames.
+            - name: Cache binary linters
+              uses: actions/cache@v4
+              id: cache-linters
+              with:
+                  path: ${{ runner.temp }}/ci-tools
+                  key: binary-linters-${{ runner.os }}-v1
+            - name: Install binary linters
+              if: steps.cache-linters.outputs.cache-hit != 'true'
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+                  TOOL_DIR: ${{ runner.temp }}/ci-tools
+              run: |
+                  mkdir -p "$TOOL_DIR"
+                  python - <<'PY'
+                  import fnmatch, gzip, io, json, os, pathlib, sys, tarfile, urllib.request
+
+                  # repo, binary name, asset-name glob. The glob rather than an exact
+                  # name because upstream renames them: taplo switched to .gz assets,
+                  # and an exact name that worked yesterday 404s today. The binaries go
+                  # to TOOL_DIR rather than /usr/local/bin because the runner user
+                  # cannot write there without sudo, and a heredoc piped into sudo
+                  # would not be worth the quoting.
+                  #
+                  # Matching is case-insensitive on purpose. The releases API reports
+                  # hadolint's asset as "hadolint-linux-x86_64" but the download URL
+                  # serves it as "hadolint-Linux-x86_64", so a case-sensitive glob
+                  # written from the URL succeeds locally and matches nothing on Linux.
+                  # Case folding removes that whole class of mismatch.
+                  TOOL_DIR = pathlib.Path(os.environ["TOOL_DIR"])
+                  TOOLS = [
+                      ("mvdan/sh", "shfmt", "shfmt_*_linux_amd64"),
+                      ("tamasfe/taplo", "taplo", "taplo-linux-x86_64*"),
+                      ("hadolint/hadolint", "hadolint", "hadolint-linux-x86_64*"),
+                      # gitleaks ships a tarball rather than a bare binary;
+                      # osv-scanner ships a bare binary.
+                      ("gitleaks/gitleaks", "gitleaks", "gitleaks_*_linux_x64.tar.gz"),
+                      ("google/osv-scanner", "osv-scanner", "osv-scanner_linux_amd64"),
+                  ]
+
+                  USER_AGENT = "ops-scripts-ci"
+
+                  def api_fetch(url):
+                      """Authenticated call to api.github.com only.
+
+                      urllib's redirect handler copies every header except
+                      content-length and content-type onto the redirected request, so
+                      one authenticated helper would forward the token to whichever
+                      host the release asset redirects to. Those are pre-signed
+                      storage URLs, and S3 rejects a signed URL that also carries
+                      Authorization with "Only one auth mechanism allowed".
+                      """
+                      headers = {"User-Agent": USER_AGENT}
+                      token = os.environ.get("GITHUB_TOKEN", "")
+                      if token:
+                          headers["Authorization"] = f"Bearer {token}"
+                      return urllib.request.urlopen(urllib.request.Request(url, headers=headers))
+
+                  def asset_fetch(url):
+                      """Unauthenticated download of a public release asset.
+
+                      Release assets are public, so no credential is needed, and the
+                      token has no business reaching a storage host.
+                      """
+                      request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+                      return urllib.request.urlopen(request)
+
+                  # Checksums and signatures are uploaded beside the binary and match
+                  # a loose glob, so they are never install candidates.
+                  NOT_A_BINARY = (".sha256", ".sha256sum", ".asc", ".sig", ".txt", ".pem", ".sbom")
+
+                  for repo, binary, pattern in TOOLS:
+                      release = json.load(api_fetch(f"https://api.github.com/repos/{repo}/releases/latest"))
+                      asset = next(
+                          (
+                              a
+                              for a in release["assets"]
+                              if not a["name"].endswith(NOT_A_BINARY)
+                              and fnmatch.fnmatch(a["name"].lower(), pattern.lower())
+                          ),
+                          None,
+                      )
+                      if asset is None:
+                          shipped = ", ".join(a["name"] for a in release["assets"])
+                          sys.exit(
+                              f"{repo} {release['tag_name']} ships no asset matching"
+                              f" {pattern}. It has: {shipped}"
+                          )
+                      blob = asset_fetch(asset["browser_download_url"]).read()
+                      if asset["name"].endswith(".tar.gz"):
+                          # A tarball, not a bare binary: pull the named member out.
+                          # Checked before .gz, which would otherwise decompress the
+                          # archive into a tar that cannot be executed.
+                          with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
+                              member = next(
+                                  (m for m in tar.getmembers() if m.name == binary), None
+                              )
+                              if member is None:
+                                  sys.exit(f"{asset['name']} holds no {binary} member")
+                              blob = tar.extractfile(member).read()
+                      elif asset["name"].endswith(".gz"):
+                          blob = gzip.decompress(blob)
+                      destination = TOOL_DIR / binary
+                      destination.write_bytes(blob)
+                      destination.chmod(0o755)
+                      print(f"{repo} {release['tag_name']} -> {destination}")
+                  PY
+            - name: Add binary linters to PATH
+              env:
+                  TOOL_DIR: ${{ runner.temp }}/ci-tools
+              run: echo "$TOOL_DIR" >> "$GITHUB_PATH"
+
+            # The .ps1 files under windows/ make verify.py generate this check,
+            # so the module has to be present or --strict turns into a failure.
+            - name: Cache PSScriptAnalyzer
+              uses: actions/cache@v4
+              id: cache-pssa
+              with:
+                  path: ~/.local/share/powershell/Modules
+                  key: pssa-${{ runner.os }}-v1
+            - name: Install PSScriptAnalyzer
+              if: steps.cache-pssa.outputs.cache-hit != 'true'
+              shell: pwsh
+              run: |
+                  Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+                  Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser -AllowClobber
+
+            # Strict on purpose. Without it verify.py prints SKIP and still exits 0
+            # when a tool is missing from PATH, so a broken install step above would
+            # show up as a green build that ran none of the linters it claims to
+            # enforce. With it, a missing tool fails the job and names itself.
+            - name: Run verify.py
+              run: python verify.py --strict
+
+    test:
+        name: Tests (every test file)
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-python@v7
+              with:
+                  python-version: '3.12'
+            - name: Run every test file
+              env:
+                  # The sync test compares the tracked opencode config with the live
+                  # one on the author's machine; there is no live config on a runner.
+                  SKIP_CONFIG_SYNC: '1'
+              shell: bash
+              run: |
+                  fail=0
+                  for t in $(find . -path ./.git -prune -o -name 'test_*.py' -print | sort); do
+                    if ! python "$t"; then
+                      echo "::error::test failed: $t"
+                      fail=1
+                    fi
+                  done
+                  exit "$fail"

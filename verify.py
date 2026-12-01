@@ -27,9 +27,10 @@ Also:
   python verify.py --fix     apply the formatters instead of checking
   python verify.py --strict  a missing tool is a failure, not a skip
 
-Tools: ruff, mypy, shfmt, shellcheck, taplo, hadolint, prettier,
-pwsh (PSScriptAnalyzer). Installed by windows/scripts/install-tools.ps1,
-dotfiles/setup.sh --install-tools, and macos/install-tools.sh.
+Tools: ruff, mypy, ty, shfmt, shellcheck, taplo, hadolint, prettier,
+pwsh (PSScriptAnalyzer), gitleaks, osv-scanner. Installed by
+windows/scripts/install-tools.ps1, dotfiles/setup.sh --install-tools,
+and macos/install-tools.sh.
 """.strip()
 
 # Generated and vendored trees. Anything with one of these path parts is
@@ -50,6 +51,13 @@ SKIP_DIRS = frozenset(
 # Rough ceiling on one command line. A .bat/.cmd shim routes through cmd.exe,
 # which caps near 8k characters, so paths are packed by length not by count.
 BUDGET = 5000
+
+# Repo-wide scans: secrets and dependency CVEs. Check-only, so they run in
+# both modes. Missing tools SKIP, or FAIL under --strict like every check.
+GLOBAL_SCANS = (
+    ("gitleaks", "gitleaks", ["gitleaks", "detect", "--no-banner", "--redact"]),
+    ("osv-scanner", "osv-scanner", ["osv-scanner", "-r", "."]),
+)
 
 PYTHON = (".py", ".pyi")
 SHELL = (".sh",)
@@ -185,6 +193,7 @@ def specs(root: Path, files: list[Path], fix: bool) -> list[Check]:
     entries: list[Check] = [
         ("ruff-check", "ruff", ["ruff", "check", *flag, "."]),
         ("ruff-format", "ruff", ["ruff", "format", *([] if fix else ["--check"]), "."]),
+        ("ty", "ty", ["ty", "check"]),
         ("prettier", "prettier", ["prettier", "--write" if fix else "--check", "."]),
     ]
     entries += multi("mypy", "mypy", ["mypy", "--strict"], by_suffix(files, PYTHON))
@@ -213,6 +222,13 @@ def specs(root: Path, files: list[Path], fix: bool) -> list[Check]:
                 analyzer_argv(powershell, analyzer_settings(root)),
             )
         )
+    # Versioned git hooks carry no extension, so suffix scans skip them.
+    # Lint them explicitly: a broken hook fails open (never runs) or noisily.
+    hooks = sorted(
+        str(path) for path in (root / ".githooks").glob("*") if path.is_file()
+    )
+    entries += multi("shfmt-hooks", "shfmt", ["shfmt", *edit], hooks)
+    entries += multi("shellcheck-hooks", "shellcheck", ["shellcheck"], hooks)
     return entries
 
 
@@ -252,7 +268,7 @@ def main(argv: list[str]) -> int:
             print(f"  {lines:5d}  {path}")
     else:
         print(f"PASS max-lines (nothing over {MAX_FILE_LINES} non-blank lines)")
-    for label, tool, command in specs(root, sources, fix):
+    for label, tool, command in [*specs(root, sources, fix), *GLOBAL_SCANS]:
         if shutil.which(tool) is None:
             print(f"SKIP {label} ({tool} not on PATH)")
             missing.append(label)
