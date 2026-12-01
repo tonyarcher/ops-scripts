@@ -232,6 +232,23 @@ def specs(root: Path, files: list[Path], fix: bool) -> list[Check]:
     return entries
 
 
+def _safe_console() -> None:
+    """Never die printing tool output on a console that cannot encode it.
+
+    Windows consoles default to cp1252, while a failing check can emit
+    box-drawing or emoji. Without this, reporting the failure crashes with
+    UnicodeEncodeError and hides the output the user needed. Backslash
+    escapes keep the offending characters identifiable.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfig = getattr(stream, "reconfigure", None)
+        if callable(reconfig):
+            try:
+                reconfig(errors="backslashreplace")
+            except (ValueError, OSError):
+                pass
+
+
 def execute(argv: list[str], root: Path) -> tuple[int, str]:
     """Run one tool and report its exit code plus trimmed output.
 
@@ -254,6 +271,7 @@ def main(argv: list[str]) -> int:
     if any(arg in ("-h", "--help") for arg in argv):
         print(HELP)
         return 0
+    _safe_console()
     fix = "--fix" in argv
     strict = "--strict" in argv
     root = Path(__file__).resolve().parent
