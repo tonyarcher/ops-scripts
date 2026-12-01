@@ -131,7 +131,7 @@ class LoginGating(unittest.TestCase):
             cfg = _config(raw)
             app = server.MFAApp(cfg)
             store.save_passkeys(
-                cfg.keys_dir,  # type: ignore[attr-defined]
+                cfg.keys_dir,  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
                 "laptop",
                 [store.Passkey(id="cred1", public_key="aGk=", counter=0)],
             )
@@ -170,7 +170,7 @@ class VerifyRegistration(unittest.TestCase):
             self.assertIsInstance(kwargs.get("credential"), dict)
             return _Verified()
 
-        fake.verify_registration_response = _verify  # type: ignore[attr-defined]
+        fake.verify_registration_response = _verify  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
         with tempfile.TemporaryDirectory() as raw:
             app = server.MFAApp(_config(raw))
             code = totp_mod.totp_at(
@@ -218,7 +218,7 @@ class VerifyLogin(unittest.TestCase):
             cfg = _config(raw)
             app = server.MFAApp(cfg)
             store.save_passkeys(
-                cfg.keys_dir,  # type: ignore[attr-defined]
+                cfg.keys_dir,  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
                 "laptop",
                 [store.Passkey(id="cred1", public_key="aGk=", counter=0)],
             )
@@ -236,7 +236,7 @@ class VerifyLogin(unittest.TestCase):
             cfg = _config(raw)
             app = server.MFAApp(cfg)
             store.save_passkeys(
-                cfg.keys_dir,  # type: ignore[attr-defined]
+                cfg.keys_dir,  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
                 "laptop",
                 [store.Passkey(id="cred1", public_key="aGk=", counter=0)],
             )

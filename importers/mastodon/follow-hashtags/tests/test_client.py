@@ -58,13 +58,13 @@ class ClientTests(unittest.TestCase):
         seen: dict[str, str] = {}
 
         def _handler(req: object, _wfile: object, _url: object) -> None:
-            seen["auth"] = req.headers.get("Authorization", "")  # type: ignore[attr-defined]
+            seen["auth"] = req.headers.get("Authorization", "")  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             mock_mod.send_json(req, 200, {"name": "cats"})
 
         mock = mock_mod.start_mock_mastodon(_handler)
         try:
             client = _client(mock.url, FakeClock())
-            result = client.follow_tag("cats")  # type: ignore[attr-defined]
+            result = client.follow_tag("cats")  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             self.assertEqual(result.kind, "followed")
             self.assertEqual(result.name, "cats")
             self.assertEqual(seen.get("auth"), "Bearer test-token")
@@ -80,7 +80,7 @@ class ClientTests(unittest.TestCase):
             )
         )
         try:
-            result = _client(mock.url, FakeClock()).follow_tag("cats")  # type: ignore[attr-defined]
+            result = _client(mock.url, FakeClock()).follow_tag("cats")  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             self.assertEqual(result.kind, "already")
             self.assertEqual(result.status, 422)
         finally:
@@ -93,7 +93,7 @@ class ClientTests(unittest.TestCase):
             )
         )
         try:
-            result = _client(mock.url, FakeClock()).follow_tag("cats")  # type: ignore[attr-defined]
+            result = _client(mock.url, FakeClock()).follow_tag("cats")  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             self.assertEqual(result.kind, "error")
             self.assertEqual(result.status, 422)
             self.assertEqual(result.message, "Validation failed")
@@ -107,7 +107,7 @@ class ClientTests(unittest.TestCase):
         try:
             client = _client(mock.url, FakeClock())
             with self.assertRaises(mastodon_client.FatalApiError) as ctx:
-                client.follow_tag("cats")  # type: ignore[attr-defined]
+                client.follow_tag("cats")  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             self.assertEqual(ctx.exception.status, 401)
             self.assertNotIn("test-token", str(ctx.exception))
         finally:
@@ -119,7 +119,7 @@ class ClientTests(unittest.TestCase):
         )
         try:
             with self.assertRaises(mastodon_client.FatalApiError):
-                _client(mock.url, FakeClock()).follow_tag("cats")  # type: ignore[attr-defined]
+                _client(mock.url, FakeClock()).follow_tag("cats")  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
         finally:
             mock.close()
 
@@ -137,9 +137,9 @@ class ClientTests(unittest.TestCase):
         mock = mock_mod.start_mock_mastodon(_handler)
         try:
             client = _client(mock.url, clock)
-            result = client.follow_tag("cats")  # type: ignore[attr-defined]
+            result = client.follow_tag("cats")  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             self.assertEqual(result.kind, "followed")
-            self.assertEqual(client.request_count(), 2)  # type: ignore[attr-defined]
+            self.assertEqual(client.request_count(), 2)  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             self.assertGreaterEqual(len(clock.sleeps), 1)
             self.assertGreaterEqual(clock.sleeps[0], 1000)
         finally:
@@ -158,7 +158,7 @@ class ClientTests(unittest.TestCase):
 
         mock = mock_mod.start_mock_mastodon(_handler)
         try:
-            result = _client(mock.url, clock).follow_tag("cats")  # type: ignore[attr-defined]
+            result = _client(mock.url, clock).follow_tag("cats")  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             self.assertEqual(result.kind, "followed")
             self.assertTrue(any(s >= 2000 for s in clock.sleeps))
         finally:
@@ -187,9 +187,9 @@ class ClientTests(unittest.TestCase):
         mock = mock_mod.start_mock_mastodon(_handler)
         try:
             client = _client(mock.url, clock)
-            client.follow_tag("cats")  # type: ignore[attr-defined]
+            client.follow_tag("cats")  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             before = len(clock.sleeps)
-            client.follow_tag("dogs")  # type: ignore[attr-defined]
+            client.follow_tag("dogs")  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             self.assertGreater(len(clock.sleeps), before)
             self.assertEqual(clock.sleeps[-1], future_ms + 250)
         finally:
@@ -219,7 +219,7 @@ class ClientTests(unittest.TestCase):
             lambda req, _w, _u: mock_mod.send_json(req, 404, {"error": "not found"})
         )
         try:
-            result = _client(mock.url, FakeClock()).follow_tag("cats")  # type: ignore[attr-defined]
+            result = _client(mock.url, FakeClock()).follow_tag("cats")  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             self.assertEqual(result.kind, "error")
             self.assertEqual(result.status, 404)
             self.assertEqual(result.message, "not found")
@@ -240,9 +240,9 @@ class ClientTests(unittest.TestCase):
         mock = mock_mod.start_mock_mastodon(_handler)
         try:
             client = _client(mock.url, clock)
-            result = client.follow_tag("cats")  # type: ignore[attr-defined]
+            result = client.follow_tag("cats")  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             self.assertEqual(result.kind, "followed")
-            self.assertEqual(client.request_count(), 3)  # type: ignore[attr-defined]
+            self.assertEqual(client.request_count(), 3)  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
         finally:
             mock.close()
 

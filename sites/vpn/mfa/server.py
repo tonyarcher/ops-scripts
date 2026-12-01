@@ -301,7 +301,7 @@ def verify_registration(
 ) -> tuple[str, str, int, list[str] | None]:
     """Verify a WebAuthn registration. Needs the `webauthn` package (v3)."""
     try:
-        from webauthn import (  # type: ignore[import-not-found]
+        from webauthn import (  # type: ignore[import-not-found]  # ty: ignore[import-not-found]
             verify_registration_response,
         )
     except ImportError as exc:
@@ -336,7 +336,7 @@ def verify_authentication(
 ) -> int:
     """Verify a WebAuthn assertion. Returns the new sign counter."""
     try:
-        from webauthn import (
+        from webauthn import (  # ty: ignore[import-not-found]
             verify_authentication_response,
         )
     except ImportError as exc:
@@ -470,7 +470,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._send_json(404, {"error": "not found"})
 
-    def log_message(self, fmt: str, *args: object) -> None:
+    def log_message(self, format: str, *args: object) -> None:
         """Suppress default access logs; JSON logging happens elsewhere."""
 
 

@@ -35,7 +35,7 @@ class FollowedTags(unittest.TestCase):
         def _handler(req: object, _w: object, url: object) -> None:
             query_str = url.query if hasattr(url, "query") else ""
             query: dict[str, str] = {}
-            for pair in query_str.split("&"):
+            for pair in query_str.split("&"):  # ty: ignore[missing-attribute]
                 if not pair:
                     continue
                 key, _, value = pair.partition("=")
@@ -109,7 +109,7 @@ class FollowedTags(unittest.TestCase):
 class TrendingTags(unittest.TestCase):
     def test_pages_until_limit(self) -> None:
         def _handler(req: object, _w: object, _url: object) -> None:
-            full = req.path  # type: ignore[attr-defined]
+            full = req.path  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             offset = int(parse_qs(up(full).query).get("offset", ["0"])[0])
             parsed = up(full)
             if parsed.path == "/api/v1/trends/tags":
@@ -130,7 +130,7 @@ class TrendingTags(unittest.TestCase):
 
     def test_stops_on_empty(self) -> None:
         def _handler(req: object, _w: object, _url: object) -> None:
-            full = req.path  # type: ignore[attr-defined]
+            full = req.path  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
             parsed = up(full)
             if parsed.path == "/api/v1/trends/tags":
                 offset = int(parse_qs(parsed.query).get("offset", ["0"])[0])

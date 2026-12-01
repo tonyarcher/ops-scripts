@@ -205,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
 class _DryRunClient:
     """Placeholder that fails if follow_tag is called in dry-run."""
 
-    def follow_tag(self, _name: str) -> FollowResult:
+    def follow_tag(self, name: str) -> FollowResult:
         """Raise because dry-run must never POST."""
         raise RuntimeError("follow_tag called in dry-run mode")
 
