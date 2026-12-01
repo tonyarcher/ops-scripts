@@ -67,6 +67,30 @@ class SeedShape(unittest.TestCase):
         self.assertEqual(jev.get("environment"), {"JEV_MODEL": "jev-1.14.0"})
         self.assertIs(jev["enabled"], False)
 
+    def test_chrome_devtools_flat_and_on(self) -> None:
+        config = load_seed()
+        assert isinstance(config.get("mcp"), dict)
+        chrome = config["mcp"].get("chrome-devtools")
+        assert isinstance(chrome, dict)
+        self.assertEqual(chrome["type"], "local")
+        self.assertEqual(
+            chrome["command"],
+            ["npx", "-y", "chrome-devtools-mcp@latest"],
+        )
+        self.assertNotIn("enabled", chrome)
+
+    def test_chrome_devtools_not_gated(self) -> None:
+        config = load_seed()
+        assert isinstance(config.get("tools"), dict)
+        self.assertNotIn("chrome-devtools_*", config["tools"])
+        agents = config["agent"]
+        assert isinstance(agents, dict)
+        for agent in agents.values():
+            assert isinstance(agent, dict)
+            tools = agent.get("tools", {})
+            assert isinstance(tools, dict)
+            self.assertNotIn("chrome-devtools_*", tools)
+
     def test_jev_gated_off_globally(self) -> None:
         config = load_seed()
         assert isinstance(config.get("tools"), dict)

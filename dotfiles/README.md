@@ -172,7 +172,8 @@ symlink to this tree when it can, and a copy when it cannot.
   install is gone.
 
 Either way, vendor it on purpose: a file you pinned, reviewed, and can update.
-The ones here are all hand-written.
+Hand-written here: `jev-gate`, `jev-route`, `jev-triage`, `typesafe-ai`.
+Vendored from [ChromeDevTools/chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) (`main`, December 2026): `a11y-debugging`, `chrome-devtools`, `chrome-devtools-cli`, `cookie-debugging`, `debug-optimize-lcp`, `inspect-in-devtools`, `memory-leak-debugging`, `troubleshooting` (each `SKILL.md` plus its `references/`, byte-identical to upstream for easy re-sync).
 
 ```bash
 python -m unittest discover -s dotfiles/tests -t dotfiles/tests

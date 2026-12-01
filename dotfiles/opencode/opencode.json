@@ -100,6 +100,10 @@
                     "JEV_MODEL": "jev-1.14.0"
                 }
             },
+            "chrome-devtools": {
+                "type": "local",
+                "command": ["npx", "-y", "chrome-devtools-mcp@latest"]
+            },
             "browse": {
                 "type": "local",
                 "command": ["C:\\Users\\tony\\.local\\bin\\browse.exe", "mcp"],

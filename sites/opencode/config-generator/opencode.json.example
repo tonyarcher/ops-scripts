@@ -16,6 +16,10 @@
                 "JEV_MODEL": "jev-1.14.0"
             },
             "enabled": false
+        },
+        "chrome-devtools": {
+            "type": "local",
+            "command": ["npx", "-y", "chrome-devtools-mcp@latest"]
         }
     },
     "agent": {

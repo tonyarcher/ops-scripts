@@ -116,6 +116,21 @@ class ConfigSync(unittest.TestCase):
         self.assertIsNot(jev.get("enabled"), False)
         self.assertEqual(jev.get("environment"), {"JEV_MODEL": "jev-1.14.0"})
 
+    def test_chrome_devtools_present(self) -> None:
+        """The recovery copy must keep the chrome-devtools server entry."""
+        config = load(TRACKED)
+        servers = config.get("mcp", {}).get("servers", {})
+        assert isinstance(servers, dict)
+        self.assertIn(
+            "chrome-devtools", servers, "tracked config lost the chrome-devtools server"
+        )
+        chrome = servers["chrome-devtools"]
+        assert isinstance(chrome, dict)
+        self.assertEqual(chrome.get("type"), "local")
+        self.assertEqual(
+            chrome.get("command"), ["npx", "-y", "chrome-devtools-mcp@latest"]
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
