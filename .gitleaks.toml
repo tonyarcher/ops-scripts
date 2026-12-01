@@ -4,6 +4,11 @@
 # the repo's own credential patterns match real formats and spare ordinary
 # prose. The rule below ignores only lines holding the fake fixture value, in
 # that file: any other value on any other line still reports.
+# Extend the built-in rules: a custom config without this replaces them,
+# silently disabling all detection.
+[extend]
+useDefault = true
+
 [allowlist]
 description = "fake api_key shape in credential-pattern tests"
 paths = ['''dotfiles/tests/test_config_sync\.py''']
