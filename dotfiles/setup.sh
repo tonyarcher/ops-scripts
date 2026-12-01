@@ -2,7 +2,10 @@
 # =============================================================================
 #  setup.sh  --  install the dotfiles on Ubuntu / WSL
 #
-#  Run:   bash setup.sh [--install-tools]
+#  Run:   bash setup.sh [--install-tools] [--update]
+#
+#  --update refreshes everything --install-tools manages to its latest
+#  version, in place (Gradle and the pinned release binaries stay put).
 #
 #  What it does:
 #    1. Backs up any existing ~/.bashrc, ~/.bash_aliases, ... to
@@ -63,7 +66,11 @@ done
 
 # --- 3. Optional tools -------------------------------------------------------------
 INSTALL_TOOLS="${1:-}"
-if [ "$INSTALL_TOOLS" = "--install-tools" ]; then
+UPDATE=0
+if [ "$INSTALL_TOOLS" = "--update" ]; then
+    UPDATE=1
+fi
+if [ "$INSTALL_TOOLS" = "--install-tools" ] || [ "$UPDATE" -eq 1 ]; then
     echo
     echo "Installing recommended optional tools..."
     TOOLS=(curl ripgrep eza fzf zoxide htop jq tree unzip p7zip-full bat fd-find python3 golang-go openjdk-21-jdk-headless shellcheck shfmt)
@@ -75,7 +82,10 @@ if [ "$INSTALL_TOOLS" = "--install-tools" ]; then
 
     echo
     echo "Installing bun (TypeScript runner)..."
-    if command -v bun >/dev/null 2>&1; then
+    if [ "$UPDATE" -eq 1 ] && command -v bun >/dev/null 2>&1; then
+        echo "Upgrading bun..."
+        bun upgrade
+    elif command -v bun >/dev/null 2>&1; then
         echo "bun already on PATH: $(command -v bun) ($(bun --version))"
     elif [ -x "$HOME/.bun/bin/bun" ]; then
         echo "bun already at $HOME/.bun/bin/bun"
@@ -93,7 +103,7 @@ if [ "$INSTALL_TOOLS" = "--install-tools" ]; then
 
     echo
     echo "Installing prettier (npm global)..."
-    if command -v prettier >/dev/null 2>&1; then
+    if [ "$UPDATE" -eq 0 ] && command -v prettier >/dev/null 2>&1; then
         echo "prettier already on PATH: $(command -v prettier)"
     elif command -v npm >/dev/null 2>&1; then
         npm install -g prettier
@@ -110,17 +120,23 @@ if [ "$INSTALL_TOOLS" = "--install-tools" ]; then
     fi
     export PATH="$HOME/.local/bin:$PATH"
     if command -v uv >/dev/null 2>&1; then
-        uv tool install ruff
-        uv tool install mypy
-        uv tool install ty
-        uv tool install sqlfluff
-        uv tool install yamllint
+        if [ "$UPDATE" -eq 1 ]; then
+            uv tool upgrade ruff mypy ty sqlfluff yamllint
+        else
+            uv tool install ruff
+            uv tool install mypy
+            uv tool install ty
+            uv tool install sqlfluff
+            uv tool install yamllint
+        fi
     fi
 
     echo
     echo
     echo "Installing Gradle..."
-    if command -v gradle >/dev/null 2>&1; then
+    if [ "$UPDATE" -eq 1 ]; then
+        echo "Gradle stays on its pinned version -- skip (re-run without --update to reinstall)"
+    elif command -v gradle >/dev/null 2>&1; then
         echo "gradle already on PATH: $(command -v gradle)"
     else
         gradle_ver="9.4.0"
@@ -146,27 +162,42 @@ if [ "$INSTALL_TOOLS" = "--install-tools" ]; then
     export PATH="$HOME/go/bin:$HOME/.cargo/bin:$PATH"
     echo "Installing review tools (gitleaks, osv-scanner, git-delta, ast-grep, taplo)..."
     if command -v go >/dev/null 2>&1; then
-        command -v gitleaks >/dev/null 2>&1 || go install github.com/zricethezav/gitleaks/v8@latest
-        command -v osv-scanner >/dev/null 2>&1 || go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest
+        if [ "$UPDATE" -eq 1 ]; then
+            go install github.com/zricethezav/gitleaks/v8@latest
+            go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest
+        else
+            command -v gitleaks >/dev/null 2>&1 || go install github.com/zricethezav/gitleaks/v8@latest
+            command -v osv-scanner >/dev/null 2>&1 || go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest
+        fi
     fi
     if command -v cargo >/dev/null 2>&1; then
-        command -v delta >/dev/null 2>&1 || cargo install git-delta --locked
-        command -v sg >/dev/null 2>&1 || cargo install ast-grep --locked
-        command -v taplo >/dev/null 2>&1 || cargo install taplo-cli --locked
+        if [ "$UPDATE" -eq 1 ]; then
+            cargo install git-delta --locked
+            cargo install ast-grep --locked
+            cargo install taplo-cli --locked
+        else
+            command -v delta >/dev/null 2>&1 || cargo install git-delta --locked
+            command -v sg >/dev/null 2>&1 || cargo install ast-grep --locked
+            command -v taplo >/dev/null 2>&1 || cargo install taplo-cli --locked
+        fi
     fi
 
     echo
     echo "Installing release-binary linters (hadolint, ktlint)..."
     mkdir -p "$HOME/.local/bin"
     # hadolint v2.12.0 -- bump the version here when updating.
-    if command -v hadolint >/dev/null 2>&1; then
+    if [ "$UPDATE" -eq 1 ]; then
+        echo "hadolint stays on its pinned version -- skip (bump the version above to update)"
+    elif command -v hadolint >/dev/null 2>&1; then
         echo "hadolint already on PATH: $(command -v hadolint)"
     else
         curl -fsSL "https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64" -o "$HOME/.local/bin/hadolint"
         chmod +x "$HOME/.local/bin/hadolint"
     fi
     # ktlint 1.8.0 -- the artifact is self-executing on Linux; chmod +x is enough.
-    if command -v ktlint >/dev/null 2>&1; then
+    if [ "$UPDATE" -eq 1 ]; then
+        echo "ktlint stays on its pinned version -- skip (bump the version above to update)"
+    elif command -v ktlint >/dev/null 2>&1; then
         echo "ktlint already on PATH: $(command -v ktlint)"
     else
         curl -fsSL "https://github.com/ktlint/ktlint/releases/download/1.8.0/ktlint" -o "$HOME/.local/bin/ktlint"

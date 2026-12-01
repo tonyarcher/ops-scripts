@@ -21,14 +21,21 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/install-tools.ps1
 #   powershell ... -File windows/scripts/install-tools.ps1 -DryRun   (list only)
 #   powershell ... -File windows/scripts/install-tools.ps1 -Force    (reinstall all)
+#   powershell ... -File windows/scripts/install-tools.ps1 -Update   (upgrade all in place;
+#     Gradle and ktlint stay on their pinned versions)
 #
 # Or right-click the .ps1 -> Run with PowerShell.
 
 [CmdletBinding()]
 param(
     [switch]$DryRun,
-    [switch]$Force
+    [switch]$Force,
+    [switch]$Update
 )
+
+# Update implies reinstall-latest everywhere. Winget and uv still need their
+# own upgrade verbs (plain install no-ops or errors when already installed).
+if ($Update) { $Force = $true }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Continue'
@@ -109,6 +116,33 @@ function Install-WingetTool([string]$Id, [string]$Cmd) {
     }
 }
 
+function Update-WingetTool {
+    [CmdletBinding(SupportsShouldProcess = $true)]
+    param([string]$Id, [string]$Cmd)
+    if (-not (Test-ToolUsable $Cmd)) {
+        Install-WingetTool -Id $Id -Cmd $Cmd
+        return
+    }
+    if ($DryRun) {
+        Write-Host "    would winget upgrade $Id"
+        return
+    }
+    if (-not $PSCmdlet.ShouldProcess($Id, 'winget upgrade')) {
+        return
+    }
+    $out = winget upgrade --id $Id --silent --accept-source-agreements --accept-package-agreements 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    if ($code -eq 0) {
+        Write-Host "    upgraded $Id"
+    }
+    elseif ($out -match '(?i)no applicable upgrad') {
+        Write-Host "    already current $Id"
+    }
+    else {
+        Write-Host "    FAIL upgrade $Id : winget exit code $code"
+    }
+}
+
 function Install-Fzf {
     # winget fzf first (fast path); Device Guard fallback is a local go build.
     if ((-not $Force) -and (Test-ToolUsable 'fzf')) {
@@ -185,17 +219,21 @@ function Install-UvToolset {
         return
     }
     foreach ($pkg in @('ruff', 'mypy', 'ty', 'sqlfluff', 'yamllint')) {
+        $verb = if ($Update) { 'upgrade' } else { 'install' }
         if ((-not $Force) -and (Test-ToolUsable $pkg)) {
             Write-Host "    already have $pkg -- skip"
             continue
         }
         if ($DryRun) {
-            Write-Host "    would uv tool install $pkg"
+            Write-Host "    would uv tool $verb $pkg"
             continue
         }
-        uv tool install $pkg
+        uv tool $verb $pkg
         if ($LASTEXITCODE -ne 0) {
-            Write-Host "    FAIL uv tool install $pkg : exit $LASTEXITCODE"
+            Write-Host "    FAIL uv tool $verb $pkg : exit $LASTEXITCODE"
+        }
+        elseif ($Update) {
+            Write-Host "    upgraded $pkg (uv tool)"
         }
         else {
             Write-Host "    installed $pkg (uv tool)"
@@ -315,6 +353,10 @@ function Install-NpmGlobal([string]$Pkg, [string]$Cmd) {
 
 function Install-Gradle {
     $ver = '9.4.0'
+    if ($Update) {
+        Write-Host '    pinned 9.4.0 -- skip (re-run without -Update to reinstall)'
+        return
+    }
     $dest = Join-Path $env:USERPROFILE ".local\opt\gradle-$ver"
     $bin = Join-Path $dest 'bin'
     $exe = Join-Path $bin 'gradle.bat'
@@ -347,6 +389,10 @@ function Install-Ktlint {
     # ktlint is not in winget. The release artifact is a self-executing jar;
     # a local ktlint.bat wrapper gives Windows a PATH shim for it.
     $ver = '1.8.0'
+    if ($Update) {
+        Write-Host '    pinned 1.8.0 -- skip (re-run without -Update to reinstall)'
+        return
+    }
     $dest = Join-Path $env:USERPROFILE '.local\opt\ktlint'
     $jar = Join-Path $dest 'ktlint'
     $bat = Join-Path $dest 'ktlint.bat'
@@ -400,7 +446,7 @@ function Install-ReviewToolset {
     Install-GoPkg 'github.com/zricethezav/gitleaks/v8@latest' 'gitleaks'
     Install-GoPkg 'github.com/google/osv-scanner/v2/cmd/osv-scanner@latest' 'osv-scanner'
     Install-NpmGlobal '@ast-grep/cli' 'sg'
-    if (-not (Test-ToolUsable 'delta')) {
+    if ($Force -or -not (Test-ToolUsable 'delta')) {
         Install-CargoPkg 'git-delta' 'delta'
     }
 }
@@ -412,7 +458,12 @@ if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
 
 Write-Host '==> dev tools (winget)'
 foreach ($t in $Tools) {
-    Install-WingetTool -Id $t.Id -Cmd $t.Cmd
+    if ($Update) {
+        Update-WingetTool -Id $t.Id -Cmd $t.Cmd
+    }
+    else {
+        Install-WingetTool -Id $t.Id -Cmd $t.Cmd
+    }
 }
 
 Write-Host '==> fzf (winget, go-build fallback)'

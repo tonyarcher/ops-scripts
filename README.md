@@ -67,6 +67,15 @@ and every `test_*.py` file (with `SKIP_CONFIG_SYNC=1`, so the opencode
 config-sync test that compares against the live machine config stays a
 local-only check).
 
+## Refreshing tools
+
+Installers fetch the latest versions; CI does too, so a stale local box
+fails checks that pass for everyone else. Refresh in place with the same
+installer: `bash dotfiles/setup.sh --update`,
+`windows/scripts/install-tools.ps1 -Update`, or
+`bash macos/install-tools.sh --update`. Pinned build toolchains
+(Gradle, ktlint, hadolint) stay put by design.
+
 ## Contents
 
 - `importers/mastodon/follow-hashtags/` — bulk-follow Mastodon hashtags from a file, another account's followed_tags, and/or trending tags. Python, dry-run by default.
