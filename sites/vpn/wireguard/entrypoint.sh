@@ -34,8 +34,9 @@ if [[ ! -f "$conf" ]]; then
     exit 1
 fi
 
-# Invoked via `trap` below; shellcheck cannot see that as a call site.
-# shellcheck disable=SC2329
+# Invoked via `trap` below; shellcheck cannot see that as a call site,
+# so its reachability analysis flags the `|| true` tails as well.
+# shellcheck disable=SC2329,SC2317
 cleanup() {
     python3 /opt/vpn/vpnconfig.py nat-down --config-dir "$WG_CONFIG_DIR" || true
     wg-quick down "$conf" 2>/dev/null || wg-quick down "$WG_TUN_IF" 2>/dev/null || true
