@@ -1,7 +1,7 @@
 # CLI tools for a Mac VPN/dev client. Mirrors windows/scripts/install-tools.ps1
 # plus wireguard-tools for sites/vpn/clients/connect.sh.
 # Not a CUDA host. Do not add NVIDIA, CUDA, or Docker Desktop here.
-# Rancher Desktop is documented in README.md; install it separately.
+# Docker Desktop is documented in README.md; install it separately.
 
 brew "git"
 brew "node"

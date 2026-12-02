@@ -10,7 +10,7 @@ macos/
 ```
 
 Does not port `dotfiles/bash/` (Mac default shell is zsh). Does not install
-Rancher Desktop or the WireGuard GUI. Those are one-liners below.
+Docker Desktop or the WireGuard GUI. Those are one-liners below.
 
 ```bash
 # from the repo root, on a Mac
@@ -47,11 +47,10 @@ brew install --cask wireguard    # or the App Store app
 
 ## Docker
 
-GUI Mac uses **Rancher Desktop**, same rule as Windows / Linux GUI. Not Docker
-Desktop.
+GUI Mac uses **Docker Desktop**, same rule as Windows / Linux GUI.
 
 ```bash
-brew install --cask rancher
+brew install --cask docker
 ```
 
 Then `bash sites/opencode/docker-image/deploy.sh` works as documented.

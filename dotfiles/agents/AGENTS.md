@@ -131,17 +131,17 @@ Two limits, both measured rather than assumed:
 
 ## Language pick
 
-| Job                                                   | Language                                                                 |
-| ----------------------------------------------------- | ------------------------------------------------------------------------ |
-| Product web UI                                        | TypeScript + Lit (see that repo’s AGENTS.md)                             |
-| Website / HTTP API scripts                            | TypeScript on Bun or Node ≥23.6                                          |
-| Agent helpers, local data, SSH glue                   | Python 3 + stdlib                                                        |
-| Windows admin (services, PnP, audio)                  | PowerShell                                                               |
-| POSIX wrappers / cron glue                            | small `sh`/`bash` — no JSON/HTML parsing                                 |
-| JVM backends / shared domain                          | Kotlin 2.4+ on JVM 25 LTS (Java interop OK; new code is Kotlin)          |
-| Services, CLIs, concurrency, static binaries          | Go                                                                       |
-| Memory-safe systems, no-GC hot paths, embeddable libs | Rust                                                                     |
-| Containers / reverse proxy                            | Docker Compose + nginx (Rancher Desktop on GUI; engine on Linux servers) |
+| Job                                                   | Language                                                                |
+| ----------------------------------------------------- | ----------------------------------------------------------------------- |
+| Product web UI                                        | TypeScript + Lit (see that repo’s AGENTS.md)                            |
+| Website / HTTP API scripts                            | TypeScript on Bun or Node ≥23.6                                         |
+| Agent helpers, local data, SSH glue                   | Python 3 + stdlib                                                       |
+| Windows admin (services, PnP, audio)                  | PowerShell                                                              |
+| POSIX wrappers / cron glue                            | small `sh`/`bash` — no JSON/HTML parsing                                |
+| JVM backends / shared domain                          | Kotlin 2.4+ on JVM 25 LTS (Java interop OK; new code is Kotlin)         |
+| Services, CLIs, concurrency, static binaries          | Go                                                                      |
+| Memory-safe systems, no-GC hot paths, embeddable libs | Rust                                                                    |
+| Containers / reverse proxy                            | Docker Compose + nginx (Docker Desktop on GUI; engine on Linux servers) |
 
 Do not start Rust, Go, Kotlin, or a new JVM module “for practice.” Use them when
 the job matches the table. Product repos may forbid some of these (ops-scripts
@@ -333,23 +333,22 @@ service. Browser IndexedDB/localStorage is not this rule.
 
 Runtime by machine:
 
-- **Windows** and **Linux GUI**: Rancher Desktop for _local_ engine work. Talk to
-  it with `docker` / `docker compose` (dockerd/Moby compatibility enabled). Do
-  not install or assume Docker Desktop.
+- **Windows** and **Linux GUI**: Docker Desktop for _local_ engine work. Talk to
+  it with `docker` / `docker compose`. Do not install or assume Rancher Desktop.
 - **Linux server** (no GUI): Docker Engine + the compose plugin. This is also
-  the **remote** daemon GUI machines deploy to. No Rancher Desktop there, no
+  the **remote** daemon GUI machines deploy to. No Docker Desktop there, no
   Kubernetes unless the repo already has manifests.
 
 Remote vs local: use the **repo deploy script** (`deploy.sh` / `deploy.ps1`).
 Those auto-select, in order: an already-set `DOCKER_HOST`, an SSH tunnel to the
 remote `docker.sock` (typically `tcp://127.0.0.1:2375` from
-`ssh -N -L 2375:/var/run/docker.sock user@host`), then local Rancher. Honor
+`ssh -N -L 2375:/var/run/docker.sock user@host`), then local Docker Desktop. Honor
 `--local` / `--remote` / `DEPLOY_TARGET` / `DOCKER_HOST` when the project
 defines them. Do not `docker context` shuffle or publish the remote sock on the
 LAN. The tunnel is plaintext on localhost; the SSH hop is the trust boundary.
 
 Do not invent Swarm, k3s, or Helm unless the repo already has them. If local
-`docker` fails on a GUI box, start Rancher Desktop — do not rewrite the stack to
+`docker` fails on a GUI box, start Docker Desktop — do not rewrite the stack to
 podman. If a remote deploy fails, check the tunnel first, not the Dockerfiles.
 
 - Prefer the repo’s deploy script (`deploy.sh`, `deploy.ps1`, or the compose
@@ -372,7 +371,7 @@ podman. If a remote deploy fails, check the tunnel first, not the Dockerfiles.
   **JRE** image. Do not download Gradle or a JDK in Docker for those services.
 - **Never push images to a registry** (Docker Hub, GHCR, ECR, or otherwise).
   We do not like registries. Build from the git tree on the engine that will
-  run the containers (local Rancher or the remote daemon via the tunnel) and
+  run the containers (local Docker Desktop or the remote daemon via the tunnel) and
   `compose up`. Do not `docker push`, do not tag for a registry, do not add
   `image: org/name` that implies a pull. Compose `build:` from the repo.
 - Agents do not change live servers or open extra published ports unless the

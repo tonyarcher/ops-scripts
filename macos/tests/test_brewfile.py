@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brewfile must stay a Mac client tool list. No CUDA, no Docker Desktop."""
+"""Brewfile must stay a Mac client tool list. No CUDA, no container engine cask."""
 
 from __future__ import annotations
 

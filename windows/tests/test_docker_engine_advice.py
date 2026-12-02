@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Deploy wrappers must point at Rancher Desktop, never Docker Desktop.
+"""Deploy wrappers must point at Docker Desktop, never Rancher Desktop.
 
-The repo standardises on Rancher Desktop for local engine work on Windows and
-macOS (see AGENTS.md); Docker Desktop is in no supported setup. These three
+The repo standardises on Docker Desktop for local engine work on Windows and
+macOS (see AGENTS.md); Rancher Desktop is not the supported default. These three
 files carry the install guidance a user hits first, so pin the wording.
 
-The rule is clause-level rather than verb-level: a line may name Docker
+The rule is clause-level rather than verb-level: a line may name Rancher
 Desktop only to forbid or remove it. Naming it as the thing to install, start,
 update or require is the regression being guarded, whatever the verb. Clauses
-are split on sentence punctuation so that "not found. Install Docker Desktop."
+are split on sentence punctuation so that "not found. Install Rancher Desktop."
 is still flagged -- the "not" belongs to the missing-engine clause, not to the
-advice. This is a heuristic, not English comprehension: "installing Docker
-Desktop instead of Rancher" would slip through.
+advice. This is a heuristic, not English comprehension: "installing Rancher
+Desktop instead of Docker Desktop" would slip through.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ DEPLOY_PS1 = ROOT / "windows" / "scripts" / "deploy-opencode-docker.ps1"
 README = ROOT / "sites" / "opencode" / "docker-image" / "README.md"
 GUARDED = (DEPLOY_SH, DEPLOY_PS1, README)
 
-MENTION = "docker desktop"
+MENTION = "rancher desktop"
 CLAUSE = re.compile(r"[.;!?]")
 # Words that turn a mention into a prohibition. "\bnot\b" will not match inside
 # "cannot", so "cannot connect" does not release advice.
@@ -39,7 +39,7 @@ MISSING = re.compile(r"not found|not connected|cannot connect", re.IGNORECASE)
 
 
 def offenders(path: Path) -> list[str]:
-    """Lines whose clause names Docker Desktop without forbidding it."""
+    """Lines whose clause names Rancher Desktop without forbidding it."""
     bad: list[str] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if MENTION not in line.lower():
@@ -54,14 +54,14 @@ def offenders(path: Path) -> list[str]:
 
 
 class EngineAdvice(unittest.TestCase):
-    def test_no_docker_desktop_advice(self) -> None:
-        """No wrapper or doc tells the user to install Docker Desktop."""
+    def test_no_rancher_desktop_advice(self) -> None:
+        """No wrapper or doc tells the user to install Rancher Desktop."""
         for path in GUARDED:
             with self.subTest(path=path.name):
                 bad = offenders(path)
                 self.assertFalse(bad, f"{path.name}: {bad}")
 
-    def test_missing_engine_message_names_rancher(self) -> None:
+    def test_missing_engine_message_names_docker_desktop(self) -> None:
         """The missing-engine guidance names the engine we actually install."""
         for path in GUARDED:
             with self.subTest(path=path.name):
@@ -69,10 +69,10 @@ class EngineAdvice(unittest.TestCase):
                 hits = [
                     line
                     for line in lines
-                    if MISSING.search(line) and "Rancher Desktop" in line
+                    if MISSING.search(line) and "Docker Desktop" in line
                 ]
                 self.assertTrue(
-                    hits, f"{path.name}: no missing-engine line names Rancher Desktop"
+                    hits, f"{path.name}: no missing-engine line names Docker Desktop"
                 )
 
 

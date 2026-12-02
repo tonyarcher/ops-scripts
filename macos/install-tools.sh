@@ -8,7 +8,7 @@
 #       bash macos/install-tools.sh --update   (upgrade the verify toolchain in place;
 #         language toolchains stay on their installed versions)
 #
-# Needs Homebrew. Does not edit zsh/bash profiles. Does not install Rancher
+# Needs Homebrew. Does not edit zsh/bash profiles. Does not install Docker
 # Desktop or the WireGuard app (see macos/README.md). Mac is not a CUDA host.
 set -euo pipefail
 
@@ -215,7 +215,7 @@ print_next() {
     echo "WireGuard app:    brew install --cask wireguard   (or the App Store)"
     echo "  then import a peer conf from: python sites/vpn/deploy.py peer laptop"
     echo "  or: bash sites/vpn/clients/connect.sh laptop.conf"
-    echo "Docker engine:    brew install --cask rancher     (not Docker Desktop)"
+    echo "Docker engine:    brew install --cask docker      (Docker Desktop)"
     echo "This Mac is a client. CUDA CAD/LLM stays on gpu-1 / cad-ws (sites/hosts)."
 }
 

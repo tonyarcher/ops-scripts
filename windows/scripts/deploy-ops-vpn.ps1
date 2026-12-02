@@ -6,7 +6,7 @@
 #       powershell ... -File windows/scripts/deploy-ops-vpn.ps1 lock-ssh
 #
 # Copy sites/vpn/.env.example to sites/vpn/.env and set VPN_HOST first.
-# Needs docker (Rancher Desktop) and OpenSSH (`ssh`).
+# Needs docker (Docker Desktop) and OpenSSH (`ssh`).
 
 [CmdletBinding()]
 param(

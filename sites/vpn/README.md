@@ -36,7 +36,7 @@ python sites/vpn/deploy.py --remote up     # SSH tunnel to VPN_HOST docker.sock
 python sites/vpn/deploy.py --local up
 ```
 
-Windows (Rancher Desktop + OpenSSH):
+Windows (Docker Desktop + OpenSSH):
 
 ```powershell
 Copy-Item sites\vpn\.env.example sites\vpn\.env
