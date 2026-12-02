@@ -1,0 +1,36 @@
+# Docker Android (budtmo/docker-android) - Android emulator in Docker for local dev.
+#
+# Run:  cp .env.example .env
+#       docker compose up -d
+#       docker compose logs -f
+# UI:   http://localhost:6080  (noVNC web)
+# ADB:  adb connect localhost:5555
+#
+# Persistence: /home/androidusr is mounted to a named volume so app data,
+# logins, and installed APKs survive container restarts/recreates.
+# This machine's Docker Desktop VM is memory-constrained; see README.md.
+
+services:
+    android:
+        image: ${ANDROID_IMAGE:-budtmo/docker-android:emulator_11.0}
+        container_name: android-emulator
+        privileged: true
+        cap_add:
+            - SYS_ADMIN
+        security_opt:
+            - seccomp:unconfined
+            - apparmor:unconfined
+        ports:
+            - '127.0.0.1:${NOVNC_PORT:-6080}:6080'
+            - '127.0.0.1:${ADB_PORT:-5555}:5555'
+        environment:
+            - EMULATOR_DEVICE=${EMULATOR_DEVICE:-Samsung Galaxy S10}
+            - WEB_VNC=${WEB_VNC:-true}
+        volumes:
+            - android-data:/home/androidusr
+        restart: unless-stopped
+        shm_size: '2gb'
+
+volumes:
+    android-data:
+        name: android-emulator-data

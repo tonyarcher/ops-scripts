@@ -86,6 +86,7 @@ installer: `bash dotfiles/setup.sh --update`,
 - `windows/scripts/set-powershell-start-home.ps1` — make PowerShell / pwsh open in the user home directory (shortcuts + Windows Terminal). Profile fallback cds out of System32.
 - `windows/scripts/restart-audio.ps1` — recycle the ROG Cirrus speaker amp, Realtek codec, and Windows Audio when speakers die and a tinny motherboard device takes over. PowerShell, self-elevates.
 - `sites/android-tv/` — ADB debloat for the Magicubic HY300 / Skyworth stick. Disable-user only, dry-run default, protected-package guards. Python.
+- `sites/android/docker-android/` — Docker Android emulator (budtmo/docker-android) with noVNC/ADB, persistent volume for logins, and APK install helper. Docker Compose.
 - `sites/vpn/` — WireGuard VPN + nginx tunnel-IP gateway (Compose) for a Linux instance. SSH over `10.13.13.1`. Clients: Windows / Linux / macOS / iPad / Android (`clients/show-qr.py`).
 - `sites/hosts/` — named SSH/Docker inventory (`vpn-gw`, `gpu-1`, `cad-ws`). Copy `hosts.example.json` to `hosts.json`. Python.
 - `macos/` — Mac client bootstrap (Homebrew Brewfile + AGENTS.md). Not a CUDA host. See `macos/README.md`; run `bash macos/install-tools.sh`.
