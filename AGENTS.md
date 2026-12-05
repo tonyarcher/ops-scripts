@@ -31,7 +31,7 @@ Rules:
 - TypeScript is only for browser view manipulation (DOM). Do not write Node servers, importers, or HTTP clients for new work.
 - New local-only or SSH work is Python. Prefer the stdlib. Add a dependency only when stdlib is painful.
 - Shell is for wrappers, cron entries, and `ssh` one-liners — not for parsing HTML or calling JSON APIs (use Python for that).
-- Windows-only work lives in `windows/`. Do not put `.ps1` files in `cron/`, `importers/`, `data/`, `sites/`, or `dotfiles/`. Those trees are Linux/WSL or OS-agnostic.
+- Windows-only work lives in `windows/`. Do not put `.ps1` files in `cron/`, `importers/`, `data/`, `sites/`, or `dotfiles/`. Those trees are Linux/WSL or OS-agnostic. `python verify.py` enforces this (repo-rules).
 
 `windows/scripts/install-tools.ps1` (and `dotfiles/setup.sh --install-tools`, `macos/Brewfile`) also install review CLIs: gitleaks, osv-scanner, ast-grep, git-delta. They also install the formatters and linters `verify.py` runs.
 
@@ -47,12 +47,12 @@ Rules:
 - Target current CPython 3. Type hints on every public function. `from __future__ import annotations`.
 - Target the stdlib first (`pathlib`, `json`, `csv`, `subprocess`, `argparse`, `urllib`, `http.server`, `sqlite3`).
 - HTTP servers use stdlib `http.server` (or `ThreadingHTTPServer`). HTTP clients use `urllib`. Rate-limit remote calls, retry with backoff, set timeouts. Never log tokens.
-- If the job is SSH or remote shell, use `subprocess` with an explicit argv list, never `shell=True` with interpolated strings.
+- If the job is SSH or remote shell, use `subprocess` with an explicit argv list, never `shell=True` with interpolated strings. `python verify.py` enforces this (repo-rules).
 - Lint and types are `python verify.py`; `ruff.toml` holds the rules. Functions ≤ ~30 lines.
 - Shared Python helpers go in `lib/` (e.g. `lib/sshutil.py`).
 - No `requirements.txt` for a one-file stdlib script. If a script truly needs a package, put a pinned `requirements.txt` next to that script only.
 - Header comment plus `argparse` (or a few `sys.argv` checks) so a human can run it without reading the whole file.
-- Go or Rust only for a compiled binary / real concurrency need, never for a new importer. No Kotlin/Gradle in this repo.
+- Go or Rust only for a compiled binary / real concurrency need, never for a new importer. No Kotlin/Gradle in this repo. `python verify.py` enforces this (repo-rules).
 
 ## Layout
 
@@ -80,7 +80,7 @@ Examples:
 
 Conventions:
 
-- kebab-case names.
+- Directories use kebab-case. Python files use snake_case.
 - One directory per script when it has extras. A lone file is fine for a true one-liner.
 - Each script must be runnable on its own. Shared code lives in `lib/`, not copy-pasted.
 - Prefer a short header comment over a per-script README unless usage is non-obvious.
@@ -93,7 +93,7 @@ Conventions:
 3. Follow the language policy above.
 4. Add a 5–15 line header: what it does, how to run it, required env vars, anything that can destroy data.
 5. Read secrets from the environment. Add placeholders to `config/examples/.env.example` if they are new.
-6. Do not add a root `package.json`, linter, test harness, or framework “for later.” `verify.py` and its config files are the sanctioned tooling — extend those instead of adding new ones.
+6. Do not add a root `package.json`, linter, test harness, or framework “for later.” `verify.py` and its config files are the sanctioned tooling — extend those instead of adding new ones. `python verify.py` enforces no root `package.json` (repo-rules).
 7. Do not rewrite neighboring scripts to match the new one.
 
 ## Secrets and safety

@@ -162,6 +162,41 @@ def overlong(files: list[Path], limit: int = MAX_FILE_LINES) -> list[tuple[str, 
     return sorted((x for x in tall if x[1] > limit), key=lambda x: -x[1])
 
 
+def structural_violations(root: Path, files: list[Path]) -> list[str]:
+    """Repo rules from AGENTS.md that are mechanically checkable."""
+    problems: list[str] = []
+    for path in files:
+        rel = path.relative_to(root)
+        parts = rel.parts
+        name = path.name
+        suffix = path.suffix.lower()
+        if suffix in (".ps1", ".psm1") and (not parts or parts[0] != "windows"):
+            problems.append(f"{rel.as_posix()}: .ps1 lives in windows/ only")
+        if name == "package.json" and len(parts) == 1:
+            problems.append(f"{rel.as_posix()}: no root package.json in this repo")
+        if suffix == ".kt" or name in (
+            "build.gradle.kts",
+            "settings.gradle.kts",
+            "pom.xml",
+        ):
+            problems.append(f"{rel.as_posix()}: no Kotlin/Gradle in this repo")
+    checker = (root / "verify.py").resolve()
+    for path in files:
+        if path.suffix.lower() not in (".py", ".pyi"):
+            continue
+        if path.resolve() == checker:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if "shell=True" in text:
+            problems.append(
+                f"{path.relative_to(root).as_posix()}: use argv list, not shell=True"
+            )
+    return sorted(problems)
+
+
 def multi(label: str, tool: str, head: list[str], paths: list[str]) -> list[Check]:
     """One check per batch of paths, so no single command line overflows."""
     if not paths:
@@ -278,6 +313,14 @@ def main(argv: list[str]) -> int:
     missing: list[str] = []
     failed: list[str] = []
     sources = collect(root)
+    structural = structural_violations(root, sources)
+    if structural:
+        print("FAIL repo-rules (AGENTS.md structural rules)")
+        failed.append("repo-rules")
+        for line in structural:
+            print(f"  {line}")
+    else:
+        print("PASS repo-rules (ps1 location, no npm/Kotlin, no shell=True)")
     long = overlong(sources)
     if long:
         print(f"FAIL max-lines (over {MAX_FILE_LINES} non-blank lines)")
