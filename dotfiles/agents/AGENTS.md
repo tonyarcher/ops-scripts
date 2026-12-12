@@ -27,6 +27,7 @@ Keep STE habits: short sentences, one idea, same word, imperative procedures, no
 ## Workflow
 
 - Read the workspace `AGENTS.md` before editing that tree.
+- Do not create or use git worktrees. Work in the main checkout, branch there.
 - Do not commit or push unless the user asks. Conventional commits when they do.
 - Do not edit `AGENTS.md` or `opencode.json` unless the task asks.
 - Verify with that repo’s own tests/lint/build. Core/data/API changes need tests.
@@ -44,6 +45,7 @@ Keep STE habits: short sentences, one idea, same word, imperative procedures, no
   `review`, `needs-changes` fixes and re-asks, `abstain` escalates. Skip when
   `jev-mcp` has no key, or when the diff is only docs, comments, or
   formatting. Say that you skipped it and name the reason.
+- Do not dismiss a blocking failure as pre-existing to avoid fixing it. If it blocks a gate, the build, or CI, fix it or escalate with evidence.
 
 ## Model cost
 
@@ -134,7 +136,7 @@ Two limits, both measured rather than assumed:
 | Job                                                   | Language                                                                |
 | ----------------------------------------------------- | ----------------------------------------------------------------------- |
 | Product web UI                                        | TypeScript + Lit (see that repo’s AGENTS.md)                            |
-| Website / HTTP API scripts                            | TypeScript on Bun or Node ≥23.6                                         |
+| Website / HTTP API scripts                            | TypeScript on Bun or Node ≥26                                           |
 | Agent helpers, local data, SSH glue                   | Python 3 + stdlib                                                       |
 | Windows admin (services, PnP, audio)                  | PowerShell                                                              |
 | POSIX wrappers / cron glue                            | small `sh`/`bash` — no JSON/HTML parsing                                |
@@ -156,6 +158,25 @@ Prefer the stdlib. Do not add Python as an app runtime in a TypeScript repo.
   extending an existing installer or deploy script.
 - Scratch scripts stay out of git unless the user wants them kept. Kept helpers
   go in that repo’s `tools/*.py` or in ops-scripts under the right job folder.
+
+## Browser (browse extension)
+
+- Pair the browse extension in the personal (tony) Chrome profile. That profile
+  holds the signed-in sessions agents verify against. A tab in any other profile
+  lands on a sign-in gate and wastes a round trip.
+- Keep one pairing per machine. Check with `browse pair --list` and
+  `browse status`. When more than one browser is paired, pass the personal
+  profile's browser id to `navigate` (`browser` param) on every tab.
+- To (re)pair the personal profile: run `browse pair`. It prints a one-time code,
+  valid 10 minutes. In the personal profile, open Extensions, then browse
+  Options, then Pair with a code, enter the code, and click Connect.
+- After the personal profile pairs, revoke each stale pairing:
+  `browse pair --revoke <id>`. Keep exactly one.
+- Do not record pairing codes in tracked files. A code works once; regenerate it
+  instead of saving it.
+- If a fresh tab shows a sign-in gate for an app the user is signed into, suspect
+  the wrong Chrome profile first. Check the browsers in `browse status` before
+  asking the user to sign in again.
 
 ## Services
 
@@ -243,6 +264,7 @@ From the baseball Detekt floor — do not suppress; break the function up.
   only** — copy jars (`installDist` / `lib/`). Do not run Gradle or `javac`
   inside the image. Do not ship a JDK in the runtime container.
 - New Postgres HTTP APIs: Spring Data JPA (`JpaRepository`) + Flyway.
+- Prefer Jakarta EE APIs over Spring equivalents wherever a Jakarta analog exists (`jakarta.persistence`, Bean Validation, Servlet, transactions); use Spring types only where no Jakarta analog exists (DI, scheduling, Security, Spring MVC) or Spring Data repositories, which sit on JPA.
   `@Entity` is a row. Do not write SQL mappers or JDBC DAOs.
 - Ranking, parsers, and other non-table code stay ordinary Kotlin.
 - Immutable `val` where it is not an entity. No `java.util.Optional`.
@@ -376,6 +398,8 @@ podman. If a remote deploy fails, check the tunnel first, not the Dockerfiles.
   `image: org/name` that implies a pull. Compose `build:` from the repo.
 - Agents do not change live servers or open extra published ports unless the
   user asks.
+- Kill the Docker process when done using it. Stop the containers and
+  tunnel you started for the task. Do not leave them running.
 
 ## Secrets and environment
 
@@ -396,6 +420,10 @@ or rewrite history unless they ask.
 | Secrets for a one-off                   | Process environment (`export` / `$env:`). Do not paste into tracked files                                                                  |
 | Toolchain (PATH, `JAVA_HOME`, `GOPATH`) | Shell profile (`~/.bash_env`, PowerShell profile) — **not** API tokens                                                                     |
 | Docker                                  | `env_file:` / `environment:` at **run** from an untracked `.env`. Never `ARG`/`ENV` a secret at **build**, never `COPY .env` into an image |
+
+Gateway certs live in `deploy/gateway/certs/` in the tree. They are generated
+local material, never committed. Rebuilding the gateway image is required
+after restoring certs (they bake in at image build); a restart is not enough.
 
 Do not log or print secrets (including compose config dumps and debug flags).
 Do not put tokens in `AGENTS.md`, Dockerfiles, or committed YAML. Empty or
