@@ -1,33 +1,113 @@
 #!/bin/sh
-# Local pre-push gate: whitespace plus verify.py over what this push carries.
+# Local pre-push gate: whitespace plus scoped checks over what this push carries.
+# Changed Python: ruff check, ruff format --check, syntax compile, changed tests.
+# Changed docs/config: prettier --check.
+# Checks read the working tree, so a checked file that differs from the pushed
+# commits fails the push instead of passing on uncommitted fixes.
 # Enable once with: git config core.hooksPath .githooks
 # Bypass once with: git push --no-verify
 set -u
 fail=0
 checked=0
+range_checked=0
+files=""
+zero=0000000000000000000000000000000000000000
+
+collect() {
+    git diff --name-only --diff-filter=ACMR "$1" | tr -d '\r'
+}
+
 check_range() {
     git diff --check "$1" || fail=1
+    files="$files
+$(collect "$1")"
     checked=1
+    range_checked=1
 }
+
+# Range a push carries. New branches have no remote base, so fall back to the
+# first commit not on any remote, then to the tip commit.
+range_for() {
+    local_sha=$1
+    remote_sha=$2
+    if [ "$remote_sha" != "$zero" ]; then
+        echo "$remote_sha..$local_sha"
+        return
+    fi
+    base=$(git merge-base "$local_sha" origin/main 2>/dev/null || git merge-base "$local_sha" origin/master 2>/dev/null || true)
+    if [ -z "$base" ]; then
+        first=$(git rev-list "$local_sha" --not --remotes 2>/dev/null | tail -n 1)
+        if [ -n "$first" ] && parent=$(git rev-parse --verify "$first^" 2>/dev/null); then
+            base=$parent
+        elif [ -n "$first" ]; then
+            base=$(git hash-object -t tree /dev/null)
+        fi
+    fi
+    [ -n "$base" ] && echo "$base..$local_sha"
+}
+
 if [ -t 0 ]; then
     git diff --check || fail=1
+    files="$files
+$(git diff --name-only --diff-filter=ACMR | tr -d '\r')"
+    checked=1
 else
     while read -r _ local_sha _ remote_sha; do
-        if [ "$local_sha" = "0000000000000000000000000000000000000000" ]; then
-            continue
-        fi
-        if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
-            base=$(git merge-base "$local_sha" origin/main 2>/dev/null || git merge-base "$local_sha" origin/master 2>/dev/null || true)
-            if [ -n "$base" ]; then
-                check_range "$base..$local_sha"
-            fi
-        else
-            check_range "$remote_sha..$local_sha"
-        fi
+        local_sha=$(printf '%s' "$local_sha" | tr -d '\r')
+        remote_sha=$(printf '%s' "$remote_sha" | tr -d '\r')
+        [ -n "$local_sha" ] || continue
+        [ "$local_sha" = "$zero" ] && continue
+        range=$(range_for "$local_sha" "$remote_sha")
+        [ -n "$range" ] && check_range "$range"
     done
     if [ "$checked" = "0" ]; then
+        echo "pre-push: no push range resolved; checking the working tree diff"
         git diff --check || fail=1
+        files="$files
+$(git diff --name-only --diff-filter=ACMR | tr -d '\r')"
     fi
 fi
-python verify.py || fail=1
+
+list=$(printf '%s\n' "$files" | sed '/^$/d' | sort -u)
+
+# The checks below read the working tree. On a pushed range, a listed file that
+# differs from the pushed commits would make a pass describe the wrong tree.
+if [ -n "$list" ] && [ "$range_checked" = "1" ]; then
+    dirty=$(printf '%s\n' "$list" | while read -r f; do
+        [ -n "$(git status --porcelain -- "$f")" ] && echo "$f"
+    done)
+    if [ -n "$dirty" ]; then
+        echo "pre-push: these files differ from the pushed commits:"
+        printf '%s\n' "$dirty"
+        echo "pre-push: commit or stash them, or use git push --no-verify"
+        fail=1
+    fi
+fi
+
+py=$(printf '%s\n' "$list" | grep '\.py$' || true)
+if [ -n "$py" ]; then
+    echo "pre-push: python checks on changed files"
+    # shellcheck disable=SC2086 # one path per line; this repo has no spaces in paths
+    ruff check $py || fail=1
+    # shellcheck disable=SC2086
+    ruff format --check $py || fail=1
+    printf '%s\n' "$py" | while read -r f; do
+        python -c 'import sys; p=sys.argv[1]; compile(open(p, encoding="utf-8").read(), p, "exec")' "$f" || exit 1
+    done || fail=1
+    tests=$(printf '%s\n' "$py" | grep '/test_[^/]*\.py$\|^test_[^/]*\.py$' || true)
+    if [ -n "$tests" ]; then
+        printf '%s\n' "$tests" | while read -r t; do
+            echo "pre-push: $t"
+            python "$t" || exit 1
+        done || fail=1
+    fi
+fi
+
+docs=$(printf '%s\n' "$list" | grep '\.\(md\|json\|jsonc\|ya\?ml\)$' || true)
+if [ -n "$docs" ] && command -v prettier >/dev/null 2>&1; then
+    echo "pre-push: prettier on changed docs/config"
+    # shellcheck disable=SC2086
+    prettier --check $docs || fail=1
+fi
+
 exit "$fail"
