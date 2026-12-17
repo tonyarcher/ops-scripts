@@ -53,6 +53,12 @@ def frontmatter(skill_md: Path) -> dict[str, str]:
             continue
         pair = KEY.match(line)
         if pair is None:
+            # Indented lines continue the previous field (nested keys such
+            # as a vendored skill's author line). Fold them in.
+            if line.startswith(" ") and fields:
+                last = next(reversed(fields))
+                fields[last] = f"{fields[last]} {line.strip()}".strip()
+                continue
             raise ValueError(f"frontmatter line is not `key: value`: {line!r}")
         key, value = pair.groups()
         if key in fields:
@@ -115,21 +121,21 @@ class SkillShape(unittest.TestCase):
 class JevSkillPolicy(unittest.TestCase):
     def test_triage_uses_the_batch_tool(self) -> None:
         text = (SKILLS / "jev-triage" / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("`jev_triage`", text)
-        self.assertIn("`path`", text)
-        self.assertIn("file access\nerror", text)
+        self.assertIn("`jev_classify`", text)
+        self.assertIn("`manual_review`", text)
+        self.assertIn("truncates item text at 2,000 characters", text)
 
-    def test_gate_uses_atomic_checks(self) -> None:
+    def test_gate_uses_the_gate_tool(self) -> None:
         text = (SKILLS / "jev-gate" / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("`check` questions", text)
-        self.assertNotIn("Classify `verdict`", text)
-        self.assertIn("Any check is `uncertain`", text)
-        self.assertIn("raw `noul` probability", text)
+        self.assertIn("`jev_gate`", text)
+        self.assertIn("`reason_codes`", text)
+        self.assertIn("`needs-changes`", text)
+        self.assertIn("`abstain`", text)
 
     def test_route_consumes_both_checks(self) -> None:
         text = (SKILLS / "jev-route" / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("`human-required`", text)
-        self.assertIn("`prose-suffices`", text)
+        self.assertIn("`jev_decide`", text)
+        self.assertIn("`ask_user`", text)
         self.assertIn("Map every answer", text)
 
 

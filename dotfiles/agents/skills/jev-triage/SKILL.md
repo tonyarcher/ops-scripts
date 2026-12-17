@@ -1,67 +1,63 @@
 ---
 name: jev-triage
-description: Rank changed files for review with the Jev batch triage tool
+description: Rank changed files for review with Jev classification and reranking
 ---
 
 # Jev review triage
 
 Use this skill before the deep review read. It sets review order and depth. It
-does not replace reading the full diff and the surrounding code.
+does not replace reading the full diff and the surrounding code. Use
+`jev_classify` to assign each changed file a review depth, and `jev_rerank`
+when the ordering itself matters.
 
 ## Setup
 
-Confirm the server with `jev_models`. If it is unavailable, review by reading.
-Say that Jev was skipped. This skill requires `jev-mcp` 0.5.0 or later because it
-uses `jev_triage`.
+Confirm the `jev_classify` tool is in your tool list. If it is unavailable,
+review by reading. Say that Jev was skipped. This skill requires
+`@jkudish/jev-mcp` 0.15.0 or later.
 
 ## Build the items
 
 1. Enumerate changed files, including relevant untracked source and docs.
 2. Exclude `dist/`, `coverage/`, `node_modules/`, `build/`, and lockfiles.
-3. Scan for secrets before sending file contents.
-4. Use `path` only for clean files below the server's allowed roots.
-5. If a file needs redaction, pass the redacted content as `text` instead.
-6. Keep each item focused on one file. Split batches above 50 items.
+3. Scan for secrets before sending file contents. Pass redacted text only.
+4. Read each file yourself. Keep each item focused on one file.
+5. Keep batches at 64 items or fewer. Split larger waves into more calls.
 
-Never route around a denied path or a refused credential file. A file access
-error means the file was not judged.
+`jev_classify` truncates item text at 2,000 characters. A truncated file
+was not fully judged. Read it manually. An `invalid_response` result means
+the file was not judged. Read it manually.
 
-Send the requirements and verification summary as context in each question or
-in a structured `text` item. Questions in one request cannot see one another.
+## Classify the review depth
 
-## Ask one batch per group
+Use `jev_classify` with one item per file and this catalog:
 
-Use `jev_triage` with these questions for every item:
+- `full-read`: authentication, secrets, schema migration, destructive data
+  operations, production configuration, concurrency, protocol changes, or
+  subtle invariants.
+- `standard`: application logic, API behavior, error handling, or several
+  call sites with moderate control flow.
+- `quick-pass`: docs, tests, comments, or isolated local behavior with
+  direct evidence.
+- `manual_review`: the escape hatch. Use it when the item text does not
+  settle the depth.
 
-- `requirements-relevant`: the file contains changes relevant to the stated
-  requirements.
-- `risk`: review risk on three concrete levels.
-    - `0`: docs, tests, comments, or isolated local behavior.
-    - `1`: application logic, API behavior, concurrency, or error handling.
-    - `2`: authentication, secrets, schema migration, destructive data operations,
-      or production configuration.
-- `complexity`: review complexity on three concrete levels.
-    - `0`: one local change with direct evidence.
-    - `1`: several call sites or moderate control flow.
-    - `2`: cross-module behavior, protocol changes, or subtle invariants.
+Auto-acceptance needs probability at or above 0.85 and margin at or above
+0.5. A `review` decision is not settled. Treat it as `full-read`.
 
-Use `act_above: 0.8` and `review_above: 0.5` for scores. Use
-`yes_at_or_above: 0.7` and `no_at_or_below: 0.3` for the check. Compute the check
-verdict from the raw `noul` probability; do not depend on a `verdict` field.
+## Order the review
 
-## Route the review
+Read every item's result before you choose a path:
 
-Read every item's `answers` or `error` before choosing a review path.
-
-- Any item error: read that file manually.
-- `risk` at or above 2, or `complexity` at or above 2: full read.
-- `requirements-relevant` is `no` or `uncertain`: full read to confirm scope.
-- Low risk, simple complexity, and relevant `yes`: quick pass, then read the
+- `full-read`, `manual_review`, `review` decision, or invalid result: full
+  read.
+- `standard`: read the file, then the surrounding code it touches.
+- `quick-pass` with an `auto` decision: quick pass, then read the
   surrounding code for any flagged behavior.
-- Anything else: full read.
 
-Rank files by `risk`, then `complexity`, and read the highest first. Low risk is
-not permission to skip a changed file.
+When order matters, run `jev_rerank` with the requirements as the query
+and the file texts as candidates. Read in ranked order, worst risk first.
+Low risk is not permission to skip a changed file.
 
-Log the versioned model id, item scores, check probabilities, failures, and the
-resulting review order.
+Log the returned model snapshot, each file's class, decision, and confidence,
+and the resulting review order.

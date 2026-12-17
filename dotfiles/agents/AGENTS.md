@@ -28,6 +28,11 @@ Keep STE habits: short sentences, one idea, same word, imperative procedures, no
 
 - Read the workspace `AGENTS.md` before editing that tree.
 - Do not create or use git worktrees. Work in the main checkout, branch there.
+- Do not launch detached or hidden background processes (hidden windows,
+  fire-and-forget jobs the user cannot see or stop). Long-running commands
+  run in the session foreground or in a visible terminal the user can watch
+  and interrupt; if one outlasts a tool timeout, split it or report progress
+  instead of detaching it.
 - Do not commit or push unless the user asks. Conventional commits when they do.
 - Do not edit `AGENTS.md` or `opencode.json` unless the task asks.
 - Verify with that repo’s own tests/lint/build. Core/data/API changes need tests.
@@ -36,11 +41,12 @@ Keep STE habits: short sentences, one idea, same word, imperative procedures, no
 - Treat fast builds as a high priority. Run independent builds, tests, and
   checks concurrently instead of serially.
 - Dispatch `review` on the full uncommitted diff (including untracked) before
-  calling the work done, and before **every** commit, push, or deploy. Fix
+  calling the work done, and before **every** commit or push. Fix
   blocking findings and re-dispatch until `APPROVE`. A review that returns no
   verdict, or a step-limited report, is not an `APPROVE` — re-scope and
-  re-dispatch. This applies to every project, not just this one.
-- Run the `jev-gate` skill (`jev_ask` on the full uncommitted diff) before
+  re-dispatch. Homelab/prod deploys may happen before review; do not push until
+  review returns `APPROVE`. This applies to every project, not just this one.
+- Run the `jev-gate` skill (`jev_gate` on the full uncommitted diff) before
   the work is done. Read the chosen option first: `approve` proceeds to
   `review`, `needs-changes` fixes and re-asks, `abstain` escalates. Skip when
   `jev-mcp` has no key, or when the diff is only docs, comments, or
@@ -66,44 +72,59 @@ Jev is a decision-only model. It returns typed answers and probabilities. It
 does not write code, prose, or plans. Keep those in the chat model. Use Jev
 where a threshold decides the next step.
 
-| Skill        | Call         | Use when                                         |
-| ------------ | ------------ | ------------------------------------------------ |
-| `jev-route`  | `jev_ask`    | The next step is ambiguous. Pick a handler.      |
-| `jev-triage` | `jev_triage` | Rank changed files before the deep review.       |
-| `jev-gate`   | `jev_ask`    | Check a finished diff before independent review. |
+| Skill        | Call           | Use when                                         |
+| ------------ | -------------- | ------------------------------------------------ |
+| `jev-route`  | `jev_decide`   | The next step is ambiguous. Pick a handler.      |
+| `jev-triage` | `jev_classify` | Rank changed files before the deep review.       |
+| `jev-gate`   | `jev_gate`     | Check a finished diff before independent review. |
 
-`jev-route` and `jev-gate` batch independent questions in one `jev_ask`.
-`jev-triage` asks the same question set about each changed file with
-`jev_triage`. `jev-mcp` also exposes `jev_check`, `jev_classify`, and
-`jev_score`. Call those directly when no skill covers the judgment.
+`jev-route` uses `jev_decide`: bounded candidates, evidence, priorities,
+and an `ask_user` escape hatch. `jev-gate` uses `jev_gate`: patch review
+plus completion claims verified against evidence in one call.
+`jev-triage` uses `jev_classify` plus `jev_rerank`. `@jkudish/jev-mcp`
+also exposes `jev_verify`, `jev_screen`, `jev_noul`, `jev_find`,
+`jev_compare`, `jev_extract`, `jev_audit`, and `jev_review`. Call those
+directly when no skill covers the judgment. The bundled `jev` skill
+covers tool choice; the three split skills hold local policy.
 
-- Ask one narrow, observable question per judgment. Put the meaning in
-  `question`. It is the only instruction the model sees.
+- Ask one narrow, observable judgment per tool call. Put the meaning in
+  the tool's claim, proposition, candidate, or decision fields. Jev sees
+  only what you send.
 - Keep policy and thresholds in code. Consume every answer you request.
 - Prefer the probability of the chosen option over generic confidence when a
   choice controls an action. Use a Noul probability directly for a check.
-- `jev-gate` uses atomic checks with `yes_at_or_above: 0.7` and
-  `no_at_or_below: 0.3`. Code maps definite failures to `needs-changes` and
-  uncertainty to `abstain`.
+- `jev-gate` uses `jev_gate`. Code maps `action: auto` to `approve`,
+  `escalate` to `needs-changes`, and `review` to `abstain`. Read
+  `reason_codes` before you map.
 - Treat `yes` as a probability, not a truth. Calibrate on the target domain.
-- Pin a model version while calibrating. The config uses `jev-1.14.0` through
-  `JEV_MODEL`. Log the versioned model id from each response, not the alias.
+- The config pins `jev-1.16.0` through `JEV_MCP_MODEL`. It is the first LTSafe
+  release, guaranteed through December 16, 2028. Log the returned model
+  snapshot from each response. `jev-latest` still resolves to 1.14 and moves
+  without notice, so do not use the alias for gate verdicts. Re-evaluate
+  thresholds on your own diffs before changing the pin.
 - Jev has its own key and its own provider. It does not share the chat model's
   budget. Do not add it to `small_model`.
 
 ### Set up Jev
 
-`jev-mcp` is vendored under `~/.config/opencode/node_modules`. The config runs
-it with `node` on the local entry point, not through `npx`. The installed version
-lives in `~/.config/opencode/package.json`; the generated seed pins the same
-version. `jev_triage` requires `jev-mcp` 0.5.0 or later.
+`@jkudish/jev-mcp` is vendored under `~/.config/opencode/node_modules`. The
+config runs it with `node` on the local entry point, not through `npx`. The
+installed version lives in `~/.config/opencode/package.json`; the generated
+seed pins the same version. The server is `@jkudish/jev-mcp` 0.15.0 or later:
+it needs Node 22 or later and brings `@typesafe-ai/sdk` 0.7.0. Tool defaults:
+`jev_gate`/`jev_review` auto-accept at 0.8 confidence, `jev_noul` labels at
+0.85, `jev_classify` needs probability 0.85 and margin 0.5. Keep policy in
+the skills, not in call-site literals.
 
 Get a key from `https://console.typesafe.ai/settings/keys`. Put it in
-`~/.config/typesafe/key` (mode `600`) or export `TYPESAFE_API_KEY`. Do not add
-an `environment` block with an empty key. An empty string shadows the key file
+`~/.config/typesafe/key` (mode `600`) or export `TYPESAFE_API_KEY`. This
+server reads only the `TYPESAFE_API_KEY` environment variable. The config
+passes `{file:~/.config/typesafe/key}` as that variable. Do not add an
+`environment` block with an empty key. An empty string shadows the key file
 and turns a working setup into a missing-key error.
 
-Run `jev_models` to confirm. A working key lists model ids.
+Confirm the server by its tool list, then smoke-test one cheap call
+(`jev_noul` on a trivial proposition) after any config change.
 
 ### Use Jev for doc rot
 
@@ -114,12 +135,11 @@ point at its source.
 
 Two limits, both measured rather than assumed:
 
-- `jev_triage` `path` items are confined to the server's working directory. A path
-  outside it fails. Pass redacted text inline when a file cannot be sent safely
-  as a path.
-- For per-file scoring, rank on the **score**, then read the level probabilities.
-  Confidence describes distribution shape, not whether the file is safe to skip.
-  A file access error means the file was not judged; read it manually.
+- `jev_classify` items are text you supply. The server truncates item text at
+  2,000 characters. Read the file yourself, scan for secrets, and pass
+  redacted text. A truncated file was not fully judged; read it manually.
+- For `jev_classify`, `decision: review` means the file was not settled.
+  Read it manually. Confidence is not permission to skip a changed file.
 
 ## Reuse
 
@@ -151,13 +171,18 @@ does not want Kotlin or Gradle).
 
 ## Agent tools
 
-Helpers **you** write to get work done (analysis, fixtures, munging) are Python 3.
-Prefer the stdlib. Do not add Python as an app runtime in a TypeScript repo.
+Temp/scratch scripts **you** write to get work done (analysis, fixtures,
+munging, one-off transforms) are `.mjs` run with node. Stdlib only.
+Do not add Python as an app runtime in a TypeScript repo.
 
-- Do not reach for Node, bash, or PowerShell for a new helper unless you are
-  extending an existing installer or deploy script.
-- Scratch scripts stay out of git unless the user wants them kept. Kept helpers
-  go in that repo’s `tools/*.py` or in ops-scripts under the right job folder.
+- Temp scripting is `.mjs` by default. Do not write throwaway Python,
+  bash, or PowerShell helpers for new one-off work.
+- Database work is the exception: use Kotlin (module code or a test) or
+  `psql` script files kept under the project's scripts folder. Do not do
+  ad-hoc database scripting from `.mjs` or Python scratch files.
+- Scratch `.mjs` files stay out of git. Delete them from Temp when done.
+  Kept helpers go in that repo's `tools/` (existing `*.py` helpers stay
+  Python) or in ops-scripts under the right job folder.
 
 ## Browser (browse extension)
 
@@ -240,7 +265,7 @@ on PATH. Do not add a scanning SaaS.
 | `osv-scanner -r .` | Dependency CVEs. Pair with `npm audit` in Node repos.                                 |
 | `delta`            | Readable git diffs when present.                                                      |
 | `ttsc-graph` MCP   | TypeScript callers/callees when the project configures it in `opencode.json`.         |
-| `jev-mcp` MCP      | Decision primitives for thresholded judgment. See **Jev** above.                      |
+| `jev-mcp` MCP      | Purpose-built judgment tools (verify, screen, review, gate). See **Jev** above.       |
 
 ## Python
 

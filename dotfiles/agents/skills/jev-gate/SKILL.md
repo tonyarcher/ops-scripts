@@ -1,23 +1,26 @@
 ---
 name: jev-gate
-description: Run atomic Jev checks before dispatching independent review
+description: Run the Jev completion gate on a finished diff before dispatching independent review
 ---
 
 # Jev diff gate
 
 Use this skill after verification passes and before dispatching the `review`
-subagent. Jev returns typed judgments, never prose. The agent owns context
-collection and policy. Jev only judges the evidence it receives.
+subagent. Use the `jev_gate` tool: patch review plus completion claims
+verified against evidence you supply, in one call. Jev returns typed
+judgments, never prose. You own context collection and policy.
 
 ## Setup
 
-Confirm the server with `jev_models`. If it is unavailable, skip Jev and proceed
-to independent review. Say that Jev was skipped. Never block on Jev.
+Confirm the `jev_gate` tool is in your tool list. If it is unavailable, skip
+Jev and proceed to independent review. Say that Jev was skipped. Never block
+on Jev.
 
-The server pins `jev-1.14.0` through `JEV_MODEL`. Log the versioned model id from
-each response. If the pin is removed, recalibrate before trusting the results.
+The server pins `jev-1.16.0` through `JEV_MCP_MODEL`: the first LTSafe release
+(guaranteed through December 16, 2028). Log the returned model snapshot from
+each response. If the pin changes, recalibrate before trusting the verdicts.
 
-## Build the state
+## Build the evidence
 
 Run deterministic prechecks first:
 
@@ -30,37 +33,30 @@ Run deterministic prechecks first:
 A failed verification, missing required evidence, or suspected secret is a
 `needs-changes` result. Do not ask Jev to excuse it.
 
-Send named fields: `requirements`, `changed_files`, `diff`, `tests_added`,
-`verification`, and `evidence_gaps`.
+Build the call:
 
-## Ask one batched call
+- `request`: the task requirements in a few sentences.
+- `diff`: the full diff, or `files`: up to 16 `{path, diff}` entries for a
+  multi-file change. Send exactly one of the two.
+- `claims`: completion claims to verify, such as "the full test suite
+  passes". Write claims about evidence you actually hold.
+- `evidence`: `{id, text}` entries. Put the verification output and any
+  excerpt a claim needs here. Claim checks use `evidence` only.
+- `tests`: the verification command and its result, as text.
 
-Use one `jev_ask` with independent `check` questions. Phrase each problem check
-so `yes` means the problem exists.
-
-- `requirements-covered`: the diff implements every stated requirement.
-- `tests-cover-change`: the added tests cover the changed behavior.
-- `scope-creep`: the diff contains changes unrelated to the request.
-- `unsafe-change`: the diff weakens safeguards around secrets, authentication,
-  destructive operations, or production configuration.
-- `obvious-regression`: the diff contains a concrete breakage in an existing
-  behavior.
-
-Give each check concrete `yes_means` and `no_means` criteria. Use
-`yes_at_or_above: 0.7` and `no_at_or_below: 0.3`. The middle band is `uncertain`.
-`jev_ask` returns the raw `noul` probability; compute the verdict in code rather
-than depending on a `verdict` field.
+Keep the combined request, tests, and diffs under 200,000 characters.
+Truncation demotes the result to `review`; it can never return `auto`.
 
 ## Map the verdict in code
 
-Apply this table after reading the returned probabilities:
+Read `action`, `reason_codes`, the review `composite`, and each claim
+verdict before you map:
 
-| Condition                             | Verdict         |
-| ------------------------------------- | --------------- |
-| Any problem check is `yes`            | `needs-changes` |
-| Any required positive check is `no`   | `needs-changes` |
-| Any check is `uncertain`              | `abstain`       |
-| All checks are settled and acceptable | `approve`       |
+| Condition                                          | Verdict         |
+| -------------------------------------------------- | --------------- |
+| `action` is `auto`                                 | `approve`       |
+| `action` is `escalate`, or a claim is contradicted | `needs-changes` |
+| `action` is `review`, or any claim is unsupported  | `abstain`       |
 
 - `approve`: dispatch the `review` subagent.
 - `needs-changes`: fix, re-verify, and ask again.
@@ -68,4 +64,5 @@ Apply this table after reading the returned probabilities:
 
 An `approve` only permits independent review. It never permits a commit.
 
-Log the model id, each probability, each verdict, and the final gate verdict.
+Log the model snapshot, `action`, `reason_codes`, the composite, each
+claim verdict, and the final gate verdict.

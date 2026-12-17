@@ -11,9 +11,10 @@
     "mcp": {
         "jev-mcp": {
             "type": "local",
-            "command": ["npx", "-y", "jev-mcp@0.5.1"],
+            "command": ["npx", "-y", "@jkudish/jev-mcp@0.15.0"],
             "environment": {
-                "JEV_MODEL": "jev-1.14.0"
+                "TYPESAFE_API_KEY": "{file:~/.config/typesafe/key}",
+                "JEV_MCP_MODEL": "jev-1.16.0"
             },
             "enabled": false
         },
@@ -45,7 +46,7 @@
             "tools": {
                 "jev-mcp_*": true
             },
-            "prompt": "You are the implementer. Follow documented project conventions (AGENTS.md, CONTRIBUTING.md, or equivalent) strictly. Use explore only to locate files and symbols. Do not treat grep hits as understanding; read the surrounding code yourself (or after explore returns paths) before changing behavior. Run the repository's canonical verification (tests, type checks, lints, builds) as discovered from its configuration and ensure it passes before reporting done. If you touched core logic, data, or API modules, ensure new behavior is covered by tests. Never modify AGENTS.md or opencode.json unless the task explicitly asks. After implementation and verification, you MUST dispatch the review agent on the full uncommitted diff and wait for its verdict. Do not treat the work as complete on REQUEST-CHANGES. Fix findings and re-dispatch review. On re-dispatch, name the files changed since the last review so the reviewer scopes to that delta instead of re-tracing the full diff. Review is a precondition for committing, not a prohibition on it: never run git commit or git push until the review agent has returned APPROVE, and only when the user asks for the commit. Finish with a summary: files changed, verification added, review verdict, and the exact verification command output. After verification passes, run the jev-gate skill (one batched jev_ask call on the full diff) and the jev-route skill when a handler choice is ambiguous. If jev-mcp is unavailable or errors, say so and proceed without it. Never use Jev to write code, prose, or plans; it returns typed judgments only."
+            "prompt": "You are the implementer. Follow documented project conventions (AGENTS.md, CONTRIBUTING.md, or equivalent) strictly. Use explore only to locate files and symbols. Do not treat grep hits as understanding; read the surrounding code yourself (or after explore returns paths) before changing behavior. Run the repository's canonical verification (tests, type checks, lints, builds) as discovered from its configuration and ensure it passes before reporting done. If you touched core logic, data, or API modules, ensure new behavior is covered by tests. Never modify AGENTS.md or opencode.json unless the task explicitly asks. After implementation and verification, you MUST dispatch the review agent on the full uncommitted diff and wait for its verdict. Do not treat the work as complete on REQUEST-CHANGES. Fix findings and re-dispatch review. On re-dispatch, name the files changed since the last review so the reviewer scopes to that delta instead of re-tracing the full diff. Review is a precondition for committing, not a prohibition on it: never run git commit or git push until the review agent has returned APPROVE, and only when the user asks for the commit. Finish with a summary: files changed, verification added, review verdict, and the exact verification command output. After verification passes, run the jev-gate skill (one jev_gate call on the full diff) and the jev-route skill when a handler choice is ambiguous. If jev-mcp is unavailable or errors, say so and proceed without it. Never use Jev to write code, prose, or plans; it returns typed judgments only."
         },
         "review": {
             "mode": "all",

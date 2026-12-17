@@ -114,7 +114,13 @@ class ConfigSync(unittest.TestCase):
         jev = servers["jev-mcp"]
         assert isinstance(jev, dict)
         self.assertIsNot(jev.get("enabled"), False)
-        self.assertEqual(jev.get("environment"), {"JEV_MODEL": "jev-1.14.0"})
+        self.assertEqual(
+            jev.get("environment"),
+            {
+                "TYPESAFE_API_KEY": "{file:~/.config/typesafe/key}",
+                "JEV_MCP_MODEL": "jev-1.16.0",
+            },
+        )
 
     def test_chrome_devtools_present(self) -> None:
         """The recovery copy must keep the chrome-devtools server entry."""

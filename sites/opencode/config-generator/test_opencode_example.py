@@ -62,9 +62,15 @@ class SeedShape(unittest.TestCase):
         self.assertEqual(jev["type"], "local")
         self.assertEqual(
             jev["command"],
-            ["npx", "-y", "jev-mcp@0.5.1"],
+            ["npx", "-y", "@jkudish/jev-mcp@0.15.0"],
         )
-        self.assertEqual(jev.get("environment"), {"JEV_MODEL": "jev-1.14.0"})
+        self.assertEqual(
+            jev.get("environment"),
+            {
+                "TYPESAFE_API_KEY": "{file:~/.config/typesafe/key}",
+                "JEV_MCP_MODEL": "jev-1.16.0",
+            },
+        )
         self.assertIs(jev["enabled"], False)
 
     def test_chrome_devtools_flat_and_on(self) -> None:
