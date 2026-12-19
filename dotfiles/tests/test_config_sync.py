@@ -134,7 +134,7 @@ class ConfigSync(unittest.TestCase):
         assert isinstance(chrome, dict)
         self.assertEqual(chrome.get("type"), "local")
         self.assertEqual(
-            chrome.get("command"), ["npx", "-y", "chrome-devtools-mcp@latest"]
+            chrome.get("command"), ["npx", "-y", "chrome-devtools-mcp@1.17.0"]
         )
 
 

@@ -2,9 +2,9 @@
 """Offline tests for the opencode config seed and generator key handling.
 
 Checks that sites/opencode/config-generator/opencode.json.example matches
-the schema the installed opencode validates (flat `mcp`, singular `agent`,
-`prompt`, `permission`) with Jev gated off globally and enabled per-agent
-on build only. Also covers the generator's preference for the
+the V2 schema (nested `mcp.servers`, `disabled` instead of `enabled`,
+`permissions` rule arrays, singular `agent`, `prompt`) with Jev gated off
+globally and enabled per-agent on build only. Also covers the generator's preference for the
 current keys over legacy ones. No home writes, no network.
 
 Run:  python sites/opencode/config-generator/test_opencode_example.py
@@ -47,17 +47,18 @@ class SeedShape(unittest.TestCase):
     def test_no_legacy_keys(self) -> None:
         config = load_seed()
         self.assertNotIn("agents", config)
-        self.assertNotIn("permissions", config)
+        self.assertNotIn("tools", config)
+        self.assertNotIn("permission", config)
         assert isinstance(config.get("mcp"), dict)
-        self.assertNotIn("servers", config["mcp"])
+        self.assertIn("servers", config["mcp"])
         raw = SEED_PATH.read_text(encoding="utf-8")
         self.assertNotIn('"system"', raw)
-        self.assertNotIn('"disabled"', raw)
+        self.assertNotIn('"enabled"', raw)
 
-    def test_jev_mcp_flat_and_off(self) -> None:
+    def test_jev_mcp_disabled(self) -> None:
         config = load_seed()
-        assert isinstance(config.get("mcp"), dict)
-        jev = config["mcp"].get("jev-mcp")
+        servers = config["mcp"]["servers"]
+        jev = servers.get("jev-mcp")
         assert isinstance(jev, dict)
         self.assertEqual(jev["type"], "local")
         self.assertEqual(
@@ -71,37 +72,36 @@ class SeedShape(unittest.TestCase):
                 "JEV_MCP_MODEL": "jev-1.16.0",
             },
         )
-        self.assertIs(jev["enabled"], False)
+        self.assertIs(jev["disabled"], True)
 
-    def test_chrome_devtools_flat_and_on(self) -> None:
+    def test_chrome_devtools_pinned_and_on(self) -> None:
         config = load_seed()
-        assert isinstance(config.get("mcp"), dict)
-        chrome = config["mcp"].get("chrome-devtools")
+        servers = config["mcp"]["servers"]
+        chrome = servers.get("chrome-devtools")
         assert isinstance(chrome, dict)
         self.assertEqual(chrome["type"], "local")
         self.assertEqual(
             chrome["command"],
-            ["npx", "-y", "chrome-devtools-mcp@latest"],
+            ["npx", "-y", "chrome-devtools-mcp@1.17.0"],
         )
-        self.assertNotIn("enabled", chrome)
+        self.assertNotIn("disabled", chrome)
 
     def test_chrome_devtools_not_gated(self) -> None:
         config = load_seed()
-        assert isinstance(config.get("tools"), dict)
-        self.assertNotIn("chrome-devtools_*", config["tools"])
+        rules = list(config["permissions"])
         agents = config["agent"]
         assert isinstance(agents, dict)
         for agent in agents.values():
             assert isinstance(agent, dict)
-            tools = agent.get("tools", {})
-            assert isinstance(tools, dict)
-            self.assertNotIn("chrome-devtools_*", tools)
+            rules.extend(agent.get("permissions", []))
+        actions = [rule["action"] for rule in rules]
+        self.assertFalse(any("chrome-devtools_" in a for a in actions))
 
     def test_jev_gated_off_globally(self) -> None:
         config = load_seed()
-        assert isinstance(config.get("tools"), dict)
-        self.assertIs(config["tools"].get("execute"), False)
-        self.assertIs(config["tools"].get("jev-mcp_*"), False)
+        rules = {(rule["action"], rule["effect"]) for rule in config["permissions"]}
+        self.assertIn(("execute", "deny"), rules)
+        self.assertIn(("jev-mcp_*", "deny"), rules)
 
     def test_jev_enabled_only_on_build(self) -> None:
         config = load_seed()
@@ -109,12 +109,15 @@ class SeedShape(unittest.TestCase):
         assert isinstance(agents, dict)
         for name, agent in agents.items():
             assert isinstance(agent, dict)
-            tools = agent.get("tools", {})
-            assert isinstance(tools, dict)
+            rules = [
+                (rule["action"], rule["effect"])
+                for rule in agent.get("permissions", [])
+                if rule["action"] == "jev-mcp_*"
+            ]
             if name in JEV_AGENTS:
-                self.assertIs(tools.get("jev-mcp_*"), True)
+                self.assertEqual(rules, [("jev-mcp_*", "allow")])
             else:
-                self.assertNotIn("jev-mcp_*", tools)
+                self.assertEqual(rules, [])
 
     def test_agents_use_current_keys(self) -> None:
         config = load_seed()
@@ -131,7 +134,11 @@ class SeedShape(unittest.TestCase):
             # no agent uses legacy `system`.
             self.assertIn("prompt", agent)
             self.assertNotIn("system", agent)
-            self.assertNotIn("permissions", agent)
+            self.assertNotIn("permission", agent)
+            rules = agent.get("permissions")
+            assert isinstance(rules, list)
+            for rule in rules:
+                self.assertIn(rule.get("effect"), ("allow", "deny", "ask"))
 
     def test_subagents_are_single_pass(self) -> None:
         config = load_seed()

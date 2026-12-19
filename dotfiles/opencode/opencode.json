@@ -113,23 +113,23 @@
             },
             "chrome-devtools": {
                 "type": "local",
-                "command": ["npx", "-y", "chrome-devtools-mcp@latest"]
+                "command": ["npx", "-y", "chrome-devtools-mcp@1.17.0"]
             },
             "browse": {
                 "type": "local",
                 "command": ["C:\\Users\\tony\\.local\\bin\\browse.exe", "mcp"],
                 "environment": { "OPENCODE_BROWSER_RUNTIME": "auto-update" }
+            },
+            "MCP_DOCKER": {
+                "type": "local",
+                "command": ["docker", "mcp", "gateway", "run", "--profile", "local_docker"],
+                "disabled": true
+            },
+            "kotlin": {
+                "type": "remote",
+                "url": "https://mcp.kotlinlang.org/mcp",
+                "disabled": true
             }
-        },
-        "MCP_DOCKER": {
-            "type": "local",
-            "command": ["docker", "mcp", "gateway", "run", "--profile", "local_docker"],
-            "enabled": true
-        },
-        "kotlin": {
-            "type": "remote",
-            "url": "https://mcp.kotlinlang.org/mcp",
-            "enabled": true
         }
     },
     "formatter": {
@@ -186,5 +186,5 @@
             "extensions": [".kt", ".kts"]
         }
     },
-    "shell": "powershell"
+    "shell": "pwsh"
 }
