@@ -28,7 +28,7 @@ These are meant to scale to ~100 scripts:
 - Each script should be runnable on its own; put shared code in `lib/`.
 - Website / API / importer / server work: Python 3 (`python path/to/script.py`, stdlib `urllib` / `http.server` / `sqlite3`).
 - Local files, reports, SSH, and shell glue: Python 3 (`python path/to/script.py`).
-- Windows services / PnP / audio: PowerShell under `windows/` (`powershell -File windows/scripts/…`).
+- Windows services / PnP / audio: PowerShell under `windows/` (`pwsh -File windows/scripts/…`).
 - macOS client tools: Homebrew under `macos/` (`bash macos/install-tools.sh`).
 - Secrets via environment variables or an untracked `.env` — never committed.
 - Prefer a short comment block at the top of a script over a separate README unless usage is non-obvious.

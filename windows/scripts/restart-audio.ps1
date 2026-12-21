@@ -1,4 +1,4 @@
-﻿# Restart ROG/Windows audio when the Cirrus speaker amp dies and a tinny
+# Restart ROG/Windows audio when the Cirrus speaker amp dies and a tinny
 # motherboard device (Intel SST / HD Audio) takes over.
 #
 # Recycles Cirrus Logic Awesome Speaker Amps, the Realtek codec, related
@@ -8,8 +8,8 @@
 # Needs Administrator. Self-elevates via UAC if launched unelevated.
 #
 # Run:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/restart-audio.ps1
-#   powershell ... -File windows/scripts/restart-audio.ps1 -NoPause
+#   pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/restart-audio.ps1
+#   pwsh ... -File windows/scripts/restart-audio.ps1 -NoPause
 #
 # Or right-click the .ps1 -> Run with PowerShell. Waits for Enter unless -NoPause.
 
@@ -34,7 +34,7 @@ if (-not (Test-IsAdmin)) {
         "-File", "`"$PSCommandPath`""
     )
     if ($NoPause) { $argList += "-NoPause" }
-    Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList $argList
+    Start-Process -FilePath "pwsh.exe" -Verb RunAs -ArgumentList $argList
     exit 0
 }
 

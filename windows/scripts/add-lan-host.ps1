@@ -1,11 +1,11 @@
-﻿# Map a LAN hostname to its IP in the Windows hosts file so Chrome (and ping,
+# Map a LAN hostname to its IP in the Windows hosts file so Chrome (and ping,
 # curl, SSH) resolve it without router DNS. Idempotent: existing mapping is
 # a no-op. Backs up hosts before writing. Needs Administrator (self-elevates).
 #
 # Run from the repo root:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/add-lan-host.ps1
-#   powershell ... -File windows/scripts/add-lan-host.ps1 -Ip 10.0.0.63 -Hostname thinkpad.lan
-#   powershell ... -File windows/scripts/add-lan-host.ps1 -WhatIf
+#   pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/add-lan-host.ps1
+#   pwsh ... -File windows/scripts/add-lan-host.ps1 -Ip 10.0.0.63 -Hostname thinkpad.lan
+#   pwsh ... -File windows/scripts/add-lan-host.ps1 -WhatIf
 #
 # Defaults match sites/hosts/hosts.json (thinkpad -> thinkpad.lan 10.0.0.63).
 # Afterward: restart Chrome (it caches DNS) and open https://thinkpad.lan/ .
@@ -61,7 +61,7 @@ if (-not (Test-IsAdmin) -and -not $WhatIfPreference) {
         "-Hostname", "`"$Hostname`""
     )
     if ($WhatIfPreference) { $argList += "-WhatIf" }
-    Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList $argList
+    Start-Process -FilePath "pwsh.exe" -Verb RunAs -ArgumentList $argList
     exit 0
 }
 
@@ -72,7 +72,8 @@ if ($PSCmdlet.ShouldProcess($HostsPath, "Add '$Ip $Hostname'")) {
     Write-Host "added: $Ip $Hostname (backup $HostsPath.bak-$stamp)"
     try {
         ipconfig /flushdns | Out-Null
-    } catch {
+    }
+    catch {
         Write-Host "    note: ipconfig /flushdns failed: $($_.Exception.Message)"
     }
 }

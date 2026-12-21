@@ -41,8 +41,8 @@ Windows (Docker Desktop + OpenSSH):
 ```powershell
 Copy-Item sites\vpn\.env.example sites\vpn\.env
 # edit VPN_HOST in sites\vpn\.env
-powershell -NoProfile -ExecutionPolicy Bypass -File windows\scripts\deploy-ops-vpn.ps1 --remote up
-powershell ... -File windows\scripts\deploy-ops-vpn.ps1 peer laptop
+pwsh -NoProfile -ExecutionPolicy Bypass -File windows\scripts\deploy-ops-vpn.ps1 --remote up
+pwsh ... -File windows\scripts\deploy-ops-vpn.ps1 peer laptop
 ```
 
 Provider firewall: allow **UDP 51820** (or `WG_LISTEN_PORT`). Do not publish

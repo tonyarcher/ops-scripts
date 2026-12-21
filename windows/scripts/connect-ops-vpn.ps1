@@ -1,9 +1,9 @@
-﻿# connect-ops-vpn.ps1 — import or start a WireGuard client profile on Windows.
+# connect-ops-vpn.ps1 — import or start a WireGuard client profile on Windows.
 #
 # What: copies a .conf from the VPN server into WireGuard and optionally
 #       installs the tunnel service. Does not download WireGuard.
-# Run:  powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/connect-ops-vpn.ps1 -Config .\laptop.conf
-#       powershell ... -File windows/scripts/connect-ops-vpn.ps1 -Config .\laptop.conf -Connect
+# Run:  pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/connect-ops-vpn.ps1 -Config .\laptop.conf
+#       pwsh ... -File windows/scripts/connect-ops-vpn.ps1 -Config .\laptop.conf -Connect
 #
 # Get the profile (contains a private key):
 #   bash sites/vpn/deploy.sh peer laptop > laptop.conf

@@ -1,9 +1,9 @@
-﻿# deploy-ops-vpn.ps1 — Windows entry for sites/vpn/deploy.py
+# deploy-ops-vpn.ps1 — Windows entry for sites/vpn/deploy.py
 #
 # What: finds Python and runs the VPN compose driver (SSH tunnel + compose).
-# Run:  powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-ops-vpn.ps1 --remote up
-#       powershell ... -File windows/scripts/deploy-ops-vpn.ps1 peer laptop
-#       powershell ... -File windows/scripts/deploy-ops-vpn.ps1 lock-ssh
+# Run:  pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-ops-vpn.ps1 --remote up
+#       pwsh ... -File windows/scripts/deploy-ops-vpn.ps1 peer laptop
+#       pwsh ... -File windows/scripts/deploy-ops-vpn.ps1 lock-ssh
 #
 # Copy sites/vpn/.env.example to sites/vpn/.env and set VPN_HOST first.
 # Needs docker (Docker Desktop) and OpenSSH (`ssh`).

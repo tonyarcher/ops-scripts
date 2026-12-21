@@ -12,13 +12,13 @@ windows/
 Run from PowerShell at the repo root, or right-click a `.ps1` → Run with PowerShell (it will UAC-elevate when needed).
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/install-tools.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/install-profile.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/set-powershell-start-home.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/restart-audio.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-ops-vpn.ps1 --remote up
-powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/connect-ops-vpn.ps1 -Config .\laptop.conf
-powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/add-lan-host.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/install-tools.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/install-profile.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/set-powershell-start-home.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/restart-audio.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-ops-vpn.ps1 --remote up
+pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/connect-ops-vpn.ps1 -Config .\laptop.conf
+pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/add-lan-host.ps1
 ```
 
 `install-tools.ps1` takes `-DryRun` (list only) and `-Force` (reinstall all).

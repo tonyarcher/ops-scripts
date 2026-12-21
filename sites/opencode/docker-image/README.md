@@ -43,10 +43,10 @@ bash sites/opencode/docker-image/deploy.sh down
 Copy-Item sites/opencode/docker-image/.env.example sites/opencode/docker-image/.env
 notepad sites/opencode/docker-image/.env
 
-powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-opencode-docker.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-opencode-docker.ps1 -Command shell
-powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-opencode-docker.ps1 -Command logs
-powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-opencode-docker.ps1 -Command down
+pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-opencode-docker.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-opencode-docker.ps1 -Command shell
+pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-opencode-docker.ps1 -Command logs
+pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-opencode-docker.ps1 -Command down
 ```
 
 ### Raw docker compose (no wrapper)
@@ -113,7 +113,7 @@ bash sites/opencode/docker-image/deploy.sh --with-java build
 bash sites/opencode/docker-image/deploy.sh --with-java up
 
 # Windows
-powershell -File windows/scripts/deploy-opencode-docker.ps1 -WithJava -Command build
+pwsh -File windows/scripts/deploy-opencode-docker.ps1 -WithJava -Command build
 ```
 
 This adds `openjdk-21-jdk`, `maven`, `gradle`. Disable again with `WITH_JAVA=false` and rebuild to slim back down.
@@ -190,7 +190,7 @@ docker compose -f sites/opencode/docker-image/docker-compose.yml config
 
 # check wrappers
 bash sites/opencode/docker-image/deploy.sh --help
-powershell -NoProfile -Command "Get-Help windows/scripts/deploy-opencode-docker.ps1 -Full"
+pwsh -NoProfile -Command "Get-Help windows/scripts/deploy-opencode-docker.ps1 -Full"
 
 # quick container smoke test
 docker compose -f sites/opencode/docker-image/docker-compose.yml run --rm opencode bash -c "node --version; npm --version; bun --version; opencode --version; rg --version; fd --version; jq --version"

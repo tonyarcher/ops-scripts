@@ -1,4 +1,4 @@
-﻿# Windows dev-tool installer. Mirrors `dotfiles/setup.sh --install-tools`
+# Windows dev-tool installer. Mirrors `dotfiles/setup.sh --install-tools`
 # (ripgrep, eza, fzf, zoxide, jq, bat, fd, which, 7zip) plus vim and the AI/power-user
 # extras proven on this box: gh, pwsh 7, lazygit, uv, opencode, ffmpeg, Go,
 # JDK 21, Gradle 9.4 (official zip), rustup, git-delta, gitleaks, osv-scanner,
@@ -18,10 +18,10 @@
 # `go install github.com/junegunn/fzf@latest` (lands in ~/go/bin).
 #
 # Run:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/install-tools.ps1
-#   powershell ... -File windows/scripts/install-tools.ps1 -DryRun   (list only)
-#   powershell ... -File windows/scripts/install-tools.ps1 -Force    (reinstall all)
-#   powershell ... -File windows/scripts/install-tools.ps1 -Update   (upgrade all in place;
+#   pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/install-tools.ps1
+#   pwsh ... -File windows/scripts/install-tools.ps1 -DryRun   (list only)
+#   pwsh ... -File windows/scripts/install-tools.ps1 -Force    (reinstall all)
+#   pwsh ... -File windows/scripts/install-tools.ps1 -Update   (upgrade all in place;
 #     Gradle and ktlint stay on their pinned versions)
 #
 # Or right-click the .ps1 -> Run with PowerShell.

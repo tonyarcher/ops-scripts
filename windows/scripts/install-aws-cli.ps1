@@ -5,8 +5,8 @@
 # provider. Does not write credentials or touch opencode.json.
 #
 # Run from the repo root:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/install-aws-cli.ps1
-#   powershell ... -File windows/scripts/install-aws-cli.ps1 -DryRun
+#   pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/install-aws-cli.ps1
+#   pwsh ... -File windows/scripts/install-aws-cli.ps1 -DryRun
 #
 # Requires: winget. Needs admin only if the AWSCLI installer requests it.
 # Destructive: no, install only. SSO login opens a browser window.
@@ -66,4 +66,3 @@ Write-Host "    aws configure sso --profile $ProfileName"
 Write-Host "    aws sso login --profile $ProfileName"
 Write-Host "Region for Ergo: $Region (us.amazon.ergo-1.0 / global.amazon.ergo-1.0)."
 Write-Host "opencode reads profile 'bedrock' + region us-west-2 from the global config."
-

@@ -1,4 +1,4 @@
-﻿# Install the PowerShell profile. Mirrors `dotfiles/setup.sh` steps 1-2:
+# Install the PowerShell profile. Mirrors `dotfiles/setup.sh` steps 1-2:
 #   1. Backs up any existing profile files to ~/.windows-profile-backup/<timestamp>/
 #   2. Copies (not symlinks) the hub + split files into the PowerShell 5.1
 #      AND PowerShell 7 profile directories, so both shells behave the same.
@@ -8,8 +8,8 @@
 # under $HOME\Documents and the repo checkout.
 #
 # Run from the repo root:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/install-profile.ps1
-#   powershell ... -File windows/scripts/install-profile.ps1 -WhatIf   (preview only)
+#   pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/install-profile.ps1
+#   pwsh ... -File windows/scripts/install-profile.ps1 -WhatIf   (preview only)
 #
 # Uninstall: move a backup back over the profile directories, per shell.
 #   Move-Item ~/.windows-profile-backup/<timestamp>/WindowsPowerShell/* ~/Documents/WindowsPowerShell/ -Force
@@ -58,7 +58,8 @@ foreach ($dir in $Targets) {
 }
 if ($backedUp -gt 0) {
     Write-Host "Previous profile files backed up to: $BackupDir"
-} elseif (Test-Path $BackupDir) {
+}
+elseif (Test-Path $BackupDir) {
     Remove-Item $BackupDir
 }
 

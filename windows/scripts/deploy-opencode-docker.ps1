@@ -1,9 +1,9 @@
-﻿# deploy-opencode-docker.ps1 — build + run the opencode Docker image (Windows)
+# deploy-opencode-docker.ps1 — build + run the opencode Docker image (Windows)
 #
 # What: wraps `docker compose` with env checks and friendly errors.
-# Run:  powershell -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-opencode-docker.ps1
-#       powershell ... -File windows/scripts/deploy-opencode-docker.ps1 -Command up -WithJava
-#       powershell ... -File windows/scripts/deploy-opencode-docker.ps1 -Command shell
+# Run:  pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-opencode-docker.ps1
+#       pwsh ... -File windows/scripts/deploy-opencode-docker.ps1 -Command up -WithJava
+#       pwsh ... -File windows/scripts/deploy-opencode-docker.ps1 -Command shell
 #
 # Env:  reads sites/opencode/docker-image/.env (created from .env.example if missing).
 #       Provider keys (XAI_API_KEY, etc.) must be set in .env — never baked.
