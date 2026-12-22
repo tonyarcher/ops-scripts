@@ -27,13 +27,13 @@ Keep STE habits: short sentences, one idea, same word, imperative procedures, no
 ## Workflow
 
 - Read the workspace `AGENTS.md` before editing that tree.
-- Do not create or use git worktrees. Work in the main checkout, branch there.
+- Do not create or use git worktrees. Do not create feature branches. Work on `develop` in the main checkout.
 - Do not launch detached or hidden background processes (hidden windows,
   fire-and-forget jobs the user cannot see or stop). Long-running commands
   run in the session foreground or in a visible terminal the user can watch
   and interrupt; if one outlasts a tool timeout, split it or report progress
   instead of detaching it.
-- Do not commit or push unless the user asks. Conventional commits when they do.
+- After scoped verification, jev-gate, and `review` `APPROVE`, commit, push, and deploy automatically. Use conventional commits. Do not push or deploy before `APPROVE`.
 - Do not edit `AGENTS.md` or `opencode.json` unless the task asks.
 - Verify with that repo’s own tests/lint/build. Core/data/API changes need tests.
 - Run those entry points as written. Do not re-invoke their tools through bare
