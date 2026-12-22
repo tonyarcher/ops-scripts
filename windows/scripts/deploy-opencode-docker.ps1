@@ -1,4 +1,4 @@
-# deploy-opencode-docker.ps1 — build + run the opencode Docker image (Windows)
+# deploy-opencode-docker.ps1 - build + run the opencode Docker image (Windows)
 #
 # What: wraps `docker compose` with env checks and friendly errors.
 # Run:  pwsh -NoProfile -ExecutionPolicy Bypass -File windows/scripts/deploy-opencode-docker.ps1
@@ -6,7 +6,7 @@
 #       pwsh ... -File windows/scripts/deploy-opencode-docker.ps1 -Command shell
 #
 # Env:  reads sites/opencode/docker-image/.env (created from .env.example if missing).
-#       Provider keys (XAI_API_KEY, etc.) must be set in .env — never baked.
+#       Provider keys (XAI_API_KEY, etc.) must be set in .env - never baked.
 # Params:
 #   -Command  build|up|down|restart|logs|shell|clean|config|ps  (default: up)
 #   -WithJava switch to build with JDK/Maven/Gradle
@@ -50,11 +50,11 @@ if (-not (Test-Path $ComposeFile)) {
 if (-not (Test-Path $EnvFile)) {
     if (Test-Path $EnvExample) {
         Copy-Item $EnvExample $EnvFile
-        Write-Host "Created $EnvFile from .env.example — edit provider keys before running." -ForegroundColor Yellow
+        Write-Host "Created $EnvFile from .env.example - edit provider keys before running." -ForegroundColor Yellow
         Write-Host "  notepad $EnvFile"
     }
     else {
-        Write-Error "No $EnvFile and no .env.example found — cannot start."
+        Write-Error "No $EnvFile and no .env.example found - cannot start."
         exit 1
     }
 }
