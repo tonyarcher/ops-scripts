@@ -79,6 +79,10 @@ build issues. Scope defaults to the repo's current integration branch (webapp-wo
   explicit user override.
 - After two REQUEST-CHANGES review rounds on the same files, stop and ask
   the user instead of dispatching again.
+- Before running heavy gates or pushing, check for a concurrent
+  automation session in the same checkout. Its Gradle clients corrupt
+  test-result files, and its stash/reset can wipe uncommitted work.
+  Pause it (or ask the user) instead of fighting it.
 - Run heavy gates one at a time. Concurrent verify/pre-push/deploy
   starve each other and invent phantom failures. Deploys are
   sequential too: parallel deploys in one checkout corrupt build

@@ -137,6 +137,13 @@ if (Test-Path $UvPythonBase) {
     if ($Newest312) { Add-PathPrefix $Newest312.FullName }
 }
 
+# OpenIDEA language servers (appended, never prepended: these include
+# tsc/prettier/oxlint, which must not shadow the project or global ones).
+$OpenIdeaBin = "$HOME\AppData\Local\ai.l0ng.openidea\tools\node_modules\.bin"
+if ((Test-Path $OpenIdeaBin) -and (($env:PATH -split ';') -notcontains $OpenIdeaBin)) {
+    $env:PATH += ";$OpenIdeaBin"
+}
+
 # Node -- npm globals land here
 if (Test-Path "$HOME\AppData\Roaming\npm") { Add-PathPrefix "$HOME\AppData\Roaming\npm" }
 

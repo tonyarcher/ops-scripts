@@ -173,6 +173,46 @@
         "kotlin-ls": {
             "command": ["C:\\Users\\tony\\.local\\opt\\kotlin-lsp\\bin\\intellij-server.exe", "--stdio"],
             "extensions": [".kt", ".kts"]
+        },
+        "typescript": {
+            "command": ["typescript-language-server", "--stdio"],
+            "extensions": [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]
+        },
+        "css": {
+            "command": ["vscode-css-language-server", "--stdio"],
+            "extensions": [".css"]
+        },
+        "html": {
+            "command": ["vscode-html-language-server", "--stdio"],
+            "extensions": [".html", ".htm"]
+        },
+        "json": {
+            "command": ["vscode-json-language-server", "--stdio"],
+            "extensions": [".json", ".jsonc"]
+        },
+        "markdown": {
+            "command": ["vscode-markdown-language-server", "--stdio"],
+            "extensions": [".md", ".mdx"]
+        },
+        "yaml": {
+            "command": ["yaml-language-server", "--stdio"],
+            "extensions": [".yaml", ".yml"]
+        },
+        "bash": {
+            "command": ["bash-language-server", "start"],
+            "extensions": [".sh", ".bash"]
+        },
+        "pyright": {
+            "command": ["pyright-langserver", "--stdio"],
+            "extensions": [".py"]
+        },
+        "dockerfile": {
+            "command": ["docker-langserver", "--stdio"],
+            "extensions": [".dockerfile"]
+        },
+        "graphql": {
+            "command": ["graphql-lsp"],
+            "extensions": [".graphql", ".gql"]
         }
     },
     "shell": "pwsh"
