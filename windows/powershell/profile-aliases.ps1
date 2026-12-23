@@ -1,4 +1,4 @@
-﻿# =============================================================================
+# =============================================================================
 #  profile-aliases.ps1  --  command shortcuts
 #
 #  Dot-sourced by Microsoft.PowerShell_profile.ps1 (the hub). One shortcut
@@ -7,7 +7,6 @@
 #  the gc/gp content aliases are replaced (see the git section).
 # =============================================================================
 
-Set-StrictMode -Version Latest
 
 # --- listing ------------------------------------------------------------------
 function ll { Get-ChildItem -Force @args }          # long, incl. hidden
@@ -36,7 +35,8 @@ function back {
         Set-Location $global:__prevDir
         $global:__prevDir = $cur
         $global:__lastDir = $cur
-    } else {
+    }
+    else {
         Write-Host 'back: no previous directory yet'
     }
 }
@@ -81,7 +81,8 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
 function mem { Get-CimInstance Win32_OperatingSystem | Select-Object TotalVisibleMemorySize, FreePhysicalMemory }
 function disk { Get-PSDrive -PSProvider FileSystem }
 function ports { netstat -ano @args }
-function psg {   # psg java -> find a process (usage printed with no args)
+function psg {
+    # psg java -> find a process (usage printed with no args)
     if (-not $args.Count) { Write-Host 'usage: psg <name>'; return }
     Get-Process | Where-Object { $_.ProcessName -match $args[0] }
 }

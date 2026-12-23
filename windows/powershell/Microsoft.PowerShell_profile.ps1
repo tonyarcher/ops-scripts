@@ -1,4 +1,4 @@
-﻿# =============================================================================
+# =============================================================================
 #  Microsoft.PowerShell_profile.ps1  --  interactive PowerShell config (the "hub")
 #
 #  Installed by windows/scripts/install-profile.ps1 into the PowerShell 5.1
@@ -15,7 +15,6 @@
 #  defaults section may hold session rules (editor, start directory).
 # =============================================================================
 
-Set-StrictMode -Version Latest
 
 # Directory history for `back` (see profile-aliases.ps1); tracked in prompt
 # because Set-Location - only exists on PowerShell 6.2+.

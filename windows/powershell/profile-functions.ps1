@@ -1,11 +1,10 @@
-﻿# =============================================================================
+# =============================================================================
 #  profile-functions.ps1  --  reusable shell functions
 #
 #  Dot-sourced by Microsoft.PowerShell_profile.ps1 (the hub). Add your own
 #  below. Mirrors dotfiles/bash/.bash_functions.
 # =============================================================================
 
-Set-StrictMode -Version Latest
 
 # --- cd + ls ------------------------------------------------------------------
 # cdl <dir>  -> change directory, then list it
@@ -66,7 +65,7 @@ function serve([int]$Port = 8000) { python -m http.server $Port }
 
 # --- System -----------------------------------------------------------------------------
 # repeat <seconds> <cmd...> -> run a command every N seconds
-function repeat([int]$Interval = 2, [Parameter(ValueFromRemainingArguments=$true)][string[]]$rest) {
+function repeat([int]$Interval = 2, [Parameter(ValueFromRemainingArguments = $true)][string[]]$rest) {
     if (-not $rest) { Write-Error 'usage: repeat <seconds> <command...>'; return }
     while ($true) {
         Clear-Host

@@ -32,8 +32,9 @@ build issues. Scope defaults to the repo's current integration branch (webapp-wo
       and keep `biome.json` `$schema` at the pinned version.
 
 2. **Isolate**
-    - Work in the main checkout on a branch there. Do not create or use
-      git worktrees.
+    - Work in the main checkout on the integration branch (`develop`
+      for webapp-workbench). Do not create feature branches or use git
+      worktrees unless the automation prompt explicitly asks for a PR.
     - Stage only fix files. Leave unrelated working-tree changes alone;
       if they touch the same files, confirm before editing.
 
@@ -48,16 +49,15 @@ build issues. Scope defaults to the repo's current integration branch (webapp-wo
       fail in the hook unseen.
 
 4. **Gate and review**
-    - Run the jev-gate skill where tools exist. Skip it only with no
-      jev key or a docs-only diff, and say so.
+    - Skip the jev-gate skill: jev-mcp is disabled in the global config.
     - Dispatch review on the full uncommitted diff until APPROVE.
       Fix REQUEST-CHANGES findings, re-verify, and re-dispatch.
 
 5. **Push and monitor**
     - Conventional commit. Push per repo convention. webapp-workbench:
-      branch in the main checkout, PR into `develop` — never merge to
-      `main` (retired), and never push straight to `develop` unless the
-      automation prompt says so.
+      push `develop` from the main checkout (global policy); use a branch
+      and PR into `develop` only when the automation prompt asks. Never
+      merge to `main` (retired).
     - Watch the resulting CI run to completion. Report fixed or still
       failing with run links.
     - CodeQL gate racing the rescan after a merge (gate count 1,

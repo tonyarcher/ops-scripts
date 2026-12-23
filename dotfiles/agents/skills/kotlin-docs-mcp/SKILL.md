@@ -16,6 +16,10 @@ The `kotlin` MCP server (https://mcp.kotlinlang.org/mcp, JetBrains) exposes:
 - `search_kotlinlang` — search kotlinlang.org docs, API references, and guides.
 - `get_kotlinlang_page` — fetch a full documentation page as Markdown by path.
 
+The `kotlin` MCP server is disabled by default in this OpenCode config to save
+context. Enable it for the project before relying on these tools; if it is
+unavailable, say so and answer from the repo and pinned versions instead.
+
 ## Workflow
 
 1. Search first with the exact term in doubt (API name, kind of error).

@@ -11,7 +11,6 @@
 #  missing tool is simply ignored on a fresh machine.
 # =============================================================================
 
-Set-StrictMode -Version Latest
 
 function Add-PathPrefix([string]$Dir) {
     if (-not $Dir) { return }
