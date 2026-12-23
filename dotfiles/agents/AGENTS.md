@@ -33,7 +33,7 @@ Keep STE habits: short sentences, one idea, same word, imperative procedures, no
   run in the session foreground or in a visible terminal the user can watch
   and interrupt; if one outlasts a tool timeout, split it or report progress
   instead of detaching it.
-- After scoped verification, jev-gate, and `review` `APPROVE`, commit, push, and deploy automatically. Use conventional commits. Do not push or deploy before `APPROVE`.
+- After scoped verification and `review` `APPROVE`, commit, push, and deploy automatically. Use conventional commits. Do not push or deploy before `APPROVE`.
 - Do not edit `AGENTS.md` or `opencode.json` unless the task asks.
 - Verify with that repo’s own tests/lint/build. Core/data/API changes need tests.
 - Run those entry points as written. Do not re-invoke their tools through bare
@@ -46,11 +46,9 @@ Keep STE habits: short sentences, one idea, same word, imperative procedures, no
   verdict, or a step-limited report, is not an `APPROVE` — re-scope and
   re-dispatch. Homelab/prod deploys may happen before review; do not push until
   review returns `APPROVE`. This applies to every project, not just this one.
-- Run the `jev-gate` skill (`jev_gate` on the full uncommitted diff) before
-  the work is done. Read the chosen option first: `approve` proceeds to
-  `review`, `needs-changes` fixes and re-asks, `abstain` escalates. Skip when
-  `jev-mcp` has no key, or when the diff is only docs, comments, or
-  formatting. Say that you skipped it and name the reason.
+- Jev is disabled in the global config (`mcp.servers.jev-mcp.disabled`).
+  Do not call it or require it before review. The `jev-gate`, `jev-route`,
+  and `jev-triage` skills stay installed for when it is re-enabled.
 - Do not dismiss a blocking failure as pre-existing to avoid fixing it. If it blocks a gate, the build, or CI, fix it or escalate with evidence.
 
 ## Model cost
@@ -68,78 +66,16 @@ Keep STE habits: short sentences, one idea, same word, imperative procedures, no
 
 ## Jev
 
-Jev is a decision-only model. It returns typed answers and probabilities. It
-does not write code, prose, or plans. Keep those in the chat model. Use Jev
-where a threshold decides the next step.
+> Status: disabled in the global config (`mcp.servers.jev-mcp.disabled`). Do not
+> call Jev or block work on it.
 
-| Skill        | Call           | Use when                                         |
-| ------------ | -------------- | ------------------------------------------------ |
-| `jev-route`  | `jev_decide`   | The next step is ambiguous. Pick a handler.      |
-| `jev-triage` | `jev_classify` | Rank changed files before the deep review.       |
-| `jev-gate`   | `jev_gate`     | Check a finished diff before independent review. |
-
-`jev-route` uses `jev_decide`: bounded candidates, evidence, priorities,
-and an `ask_user` escape hatch. `jev-gate` uses `jev_gate`: patch review
-plus completion claims verified against evidence in one call.
-`jev-triage` uses `jev_classify` plus `jev_rerank`. `@jkudish/jev-mcp`
-also exposes `jev_verify`, `jev_screen`, `jev_noul`, `jev_find`,
-`jev_compare`, `jev_extract`, `jev_audit`, and `jev_review`. Call those
-directly when no skill covers the judgment. The bundled `jev` skill
-covers tool choice; the three split skills hold local policy.
-
-- Ask one narrow, observable judgment per tool call. Put the meaning in
-  the tool's claim, proposition, candidate, or decision fields. Jev sees
-  only what you send.
-- Keep policy and thresholds in code. Consume every answer you request.
-- Prefer the probability of the chosen option over generic confidence when a
-  choice controls an action. Use a Noul probability directly for a check.
-- `jev-gate` uses `jev_gate`. Code maps `action: auto` to `approve`,
-  `escalate` to `needs-changes`, and `review` to `abstain`. Read
-  `reason_codes` before you map.
-- Treat `yes` as a probability, not a truth. Calibrate on the target domain.
-- The config pins `jev-1.16.0` through `JEV_MCP_MODEL`. It is the first LTSafe
-  release, guaranteed through December 16, 2028. Log the returned model
-  snapshot from each response. `jev-latest` still resolves to 1.14 and moves
-  without notice, so do not use the alias for gate verdicts. Re-evaluate
-  thresholds on your own diffs before changing the pin.
-- Jev has its own key and its own provider. It does not share the chat model's
-  budget. Do not add it to `small_model`.
-
-### Set up Jev
-
-`@jkudish/jev-mcp` is vendored under `~/.config/opencode/node_modules`. The
-config runs it with `node` on the local entry point, not through `npx`. The
-installed version lives in `~/.config/opencode/package.json`; the generated
-seed pins the same version. The server is `@jkudish/jev-mcp` 0.15.0 or later:
-it needs Node 22 or later and brings `@typesafe-ai/sdk` 0.7.0. Tool defaults:
-`jev_gate`/`jev_review` auto-accept at 0.8 confidence, `jev_noul` labels at
-0.85, `jev_classify` needs probability 0.85 and margin 0.5. Keep policy in
-the skills, not in call-site literals.
-
-Get a key from `https://console.typesafe.ai/settings/keys`. Put it in
-`~/.config/typesafe/key` (mode `600`) or export `TYPESAFE_API_KEY`. This
-server reads only the `TYPESAFE_API_KEY` environment variable. The config
-passes `{file:~/.config/typesafe/key}` as that variable. Do not add an
-`environment` block with an empty key. An empty string shadows the key file
-and turns a working setup into a missing-key error.
-
-Confirm the server by its tool list, then smoke-test one cheap call
-(`jev_noul` on a trivial proposition) after any config change.
-
-### Use Jev for doc rot
-
-A project `AGENTS.md` that lists files, counts, or exports rots silently. Before
-committing a doc change, ask Jev: does this assert a fact the repo already
-derives from config, a manifest, or the filesystem? If yes, cut the fact and
-point at its source.
-
-Two limits, both measured rather than assumed:
-
-- `jev_classify` items are text you supply. The server truncates item text at
-  2,000 characters. Read the file yourself, scan for secrets, and pass
-  redacted text. A truncated file was not fully judged; read it manually.
-- For `jev_classify`, `decision: review` means the file was not settled.
-  Read it manually. Confidence is not permission to skip a changed file.
+Jev is a decision-only model: typed answers and probabilities, never code,
+prose, or plans. The `jev-gate`, `jev-route`, `jev-triage`, and `jev`
+skills hold the policy and tool notes. Re-enable the server
+(`disabled: false`) before using them. The key is `~/.config/typesafe/key`
+(mode `600`) or `TYPESAFE_API_KEY`; the model is pinned with
+`JEV_MCP_MODEL`. Use it only where a threshold decides the next step, and
+keep the decision logic in code.
 
 ## Reuse
 

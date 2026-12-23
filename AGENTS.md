@@ -17,27 +17,24 @@ Do not turn this repo into a web app, monorepo product, or shared framework. No 
 
 Pick Python first. TypeScript is only for browser view manipulation.
 
-| Job                                                         | Language                                                                   | How to run                           |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------ |
-| Website / HTTP API, scrapers, importers, servers            | Python 3 (stdlib `urllib`, `http.server`, `sqlite3`)                       | `python path/to/script.py`           |
-| Local files, data munging, reports that never leave the box | Python 3                                                                   | `python path/to/script.py`           |
-| SSH, remote shells, server glue, cron wrappers              | Python 3, or a small POSIX `sh`/`bash` script if it is genuinely just glue | `python …` or `./script.sh`          |
-| Browser view manipulation only (DOM)                        | TypeScript                                                                 | `node path/to/script.ts`             |
-| Windows services, PnP, audio, other Win32 admin             | PowerShell 5.1+ under `windows/`                                           | `powershell -File windows/scripts/…` |
+| Job                                                         | Language                                                                   | How to run                     |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------ |
+| Website / HTTP API, scrapers, importers, servers            | Python 3 (stdlib `urllib`, `http.server`, `sqlite3`)                       | `python path/to/script.py`     |
+| Local files, data munging, reports that never leave the box | Python 3                                                                   | `python path/to/script.py`     |
+| SSH, remote shells, server glue, cron wrappers              | Python 3, or a small POSIX `sh`/`bash` script if it is genuinely just glue | `python …` or `./script.sh`    |
+| Browser view manipulation only (DOM)                        | TypeScript                                                                 | `node path/to/script.ts`       |
+| Windows services, PnP, audio, other Win32 admin             | PowerShell 7 under `windows/`                                              | `pwsh -File windows/scripts/…` |
 
 Rules:
 
-- New website, API, importer, and server work is Python. Use stdlib `urllib`, `http.server`, and `sqlite3` first. Add a dependency only when stdlib is painful, with a pinned `requirements.txt` next to that script.
-- TypeScript is only for browser view manipulation (DOM). Do not write Node servers, importers, or HTTP clients for new work.
-- New local-only or SSH work is Python. Prefer the stdlib. Add a dependency only when stdlib is painful.
-- Shell is for wrappers, cron entries, and `ssh` one-liners — not for parsing HTML or calling JSON APIs (use Python for that).
-- Windows-only work lives in `windows/`. Do not put `.ps1` files in `cron/`, `importers/`, `data/`, `sites/`, or `dotfiles/`. Those trees are Linux/WSL or OS-agnostic. `python verify.py` enforces this (repo-rules).
+- Python first, stdlib first (`urllib`, `http.server`, `sqlite3`, `pathlib`). Add a dependency only when stdlib is painful, with a pinned `requirements.txt` next to that script.
+- TypeScript is only for browser view manipulation (DOM). Shell is only for wrappers, cron entries, and `ssh` one-liners.
+- Windows-only work lives in `windows/`. `python verify.py` enforces the placement and the no-Kotlin rule (repo-rules).
 
 `windows/scripts/install-tools.ps1` (and `dotfiles/setup.sh --install-tools`, `macos/Brewfile`) also install review CLIs: gitleaks, osv-scanner, ast-grep, git-delta. They also install the formatters and linters `verify.py` runs.
 
 ### TypeScript (browser views only)
 
-- TypeScript exists here only for browser view manipulation (DOM). Do not use it for servers, importers, or HTTP clients.
 - TypeScript, not JavaScript. Keep types local and boring; no `any` to silence real mistakes.
 - Rate-limit remote calls. Sleep between writes. Fail loud on non-2xx unless the script is explicitly probing.
 - Never log access tokens. Read them from the environment.
@@ -88,13 +85,9 @@ Conventions:
 
 ## Adding a script
 
-1. Choose `importers/`, `cron/`, `data/`, or `sites/` from the job type. Windows-only jobs go in `windows/scripts/` instead.
-2. Put it under the product name when it is site-specific (`mastodon/`, …).
-3. Follow the language policy above.
-4. Add a 5–15 line header: what it does, how to run it, required env vars, anything that can destroy data.
-5. Read secrets from the environment. Add placeholders to `config/examples/.env.example` if they are new.
-6. Do not add a root `package.json`, linter, test harness, or framework “for later.” `verify.py` and its config files are the sanctioned tooling — extend those instead of adding new ones. `python verify.py` enforces no root `package.json` (repo-rules).
-7. Do not rewrite neighboring scripts to match the new one.
+- Choose `importers/`, `cron/`, `data/`, or `sites/` by job type, then the product name when site-specific (`mastodon/`, …). Windows-only jobs go in `windows/scripts/`.
+- Add a 5–15 line header: what it does, how to run it, required env vars, anything that can destroy data. Read secrets from the environment and add new placeholders to `config/examples/.env.example`.
+- Do not add a root `package.json`, linter, test harness, or framework “for later.” `verify.py` is the sanctioned tooling. Do not rewrite neighboring scripts.
 
 ## Secrets and safety
 
@@ -108,7 +101,6 @@ Conventions:
 
 ## What not to do
 
-- Do not write Node servers, importers, or HTTP clients. TypeScript is only for browser view manipulation.
 - Do not add npm toolchains, ts-node, or tsx for server or importer work.
 - Do not introduce Kotlin, Gradle, or Maven for new work. User-wide JVM rules do not apply here.
 - Do not create empty sample scripts to “fill out” the tree.
