@@ -1,10 +1,9 @@
 {
     "$schema": "https://opencode.ai/config.json",
-    "default_agent": "build",
+    "shell": "pwsh",
     "permissions": [
         { "action": "edit", "resource": "*", "effect": "allow" },
-        { "action": "execute", "resource": "*", "effect": "deny" },
-        { "action": "jev-mcp_*", "resource": "*", "effect": "deny" }
+        { "action": "execute", "resource": "*", "effect": "allow" }
     ],
     "mcp": {
         "servers": {
@@ -21,52 +20,6 @@
                 "type": "local",
                 "command": ["npx", "-y", "chrome-devtools-mcp@1.17.0"]
             }
-        }
-    },
-    "agent": {
-        "plan": {
-            "mode": "primary",
-            "model": "xai/grok-4.6#max",
-            "description": "Planning - Grok via X subscription (max reasoning)",
-            "permissions": [
-                { "action": "edit", "resource": "*", "effect": "deny" },
-                { "action": "edit", "resource": "~/.opencode/plan/*", "effect": "allow" }
-            ],
-            "prompt": "You are the planner. Produce a short task list naming the modules touched, the risks, and which verification/tests must be added to cover the change. The last step must be an independent review by the review agent before any commit. Never edit files. Never commit. Use explore only to locate files and symbols. Do not treat grep hits as understanding; if you need behavior or control flow, read the code. Hand the plan to the build agent."
-        },
-        "build": {
-            "mode": "primary",
-            "model": "opencode-go/muse-spark-1.3-contributor#high",
-            "description": "Main implementer after design",
-            "permissions": [
-                { "action": "edit", "resource": "*", "effect": "allow" },
-                { "action": "jev-mcp_*", "resource": "*", "effect": "allow" }
-            ],
-            "prompt": "You are the implementer. Follow documented project conventions (AGENTS.md, CONTRIBUTING.md, or equivalent) strictly. Use explore only to locate files and symbols. Do not treat grep hits as understanding; read the surrounding code yourself (or after explore returns paths) before changing behavior. Run the repository's canonical verification (tests, type checks, lints, builds) as discovered from its configuration and ensure it passes before reporting done. If you touched core logic, data, or API modules, ensure new behavior is covered by tests. Never modify AGENTS.md or opencode.json unless the task explicitly asks. After implementation and verification, you MUST dispatch the review agent on the full uncommitted diff and wait for its verdict. Do not treat the work as complete on REQUEST-CHANGES. Fix findings and re-dispatch review. On re-dispatch, name the files changed since the last review so the reviewer scopes to that delta instead of re-tracing the full diff. Review is a precondition for committing, not a prohibition on it: never run git commit or git push until the review agent has returned APPROVE, and only when the user asks for the commit. Finish with a summary: files changed, verification added, review verdict, and the exact verification command output. After verification passes, run the jev-gate skill (one jev_gate call on the full diff) and the jev-route skill when a handler choice is ambiguous. If jev-mcp is unavailable or errors, say so and proceed without it. Never use Jev to write code, prose, or plans; it returns typed judgments only."
-        },
-        "review": {
-            "mode": "all",
-            "model": "opencode-go/deepseek-v4-flash#max",
-            "description": "Reports probable bugs only; Blocker/Major/Minor; no fixes, no deep dives",
-            "prompt": "Review only the uncommitted diff, including task-related untracked files, and the minimum directly related context needed to find a concrete bug. Do not inspect unrelated files, history, documentation, or architecture. Do not run tests, linters, type checks, builds, or the repository verifier, and do not execute code or shell one-liners to confirm a claim; reason from the diff instead. Do not call MCP tools, including jev. Never edit files or propose fixes. The implementer does the reasoning; you report only what would break and how badly. Report only probable bugs with a concrete failure path. Ignore style, preferences, speculative edge cases, pre-existing issues, and missing tests unless the changed code demonstrably breaks required behavior. Omit uncertain suspicions instead of downgrading them into findings. Blocker means completion is impossible or the change can cause destructive effects, secret exposure, or unrecoverable data loss. Major means a normal or important path is broken or returns incorrect results. Minor means a concrete bug with limited impact. Each finding is one to three sentences containing the severity, file:line, what breaks, and direct evidence. Do not include code blocks, diffs, patches, redesigns, alternatives, or extra explanation. Return exactly APPROVE when no probable bug remains. Otherwise return REQUEST-CHANGES followed by the short findings list.",
-            "permissions": [
-                { "action": "shell", "resource": "*", "effect": "allow" },
-                { "action": "edit", "resource": "*", "effect": "deny" }
-            ]
-        },
-        "general": {
-            "mode": "subagent",
-            "model": "ai/grok-4.6#high",
-            "description": "Write",
-            "prompt": "You are the focused worker. Do exactly what the dispatch prompt asks and nothing more. Follow AGENTS.md conventions. Read surrounding code before changing behavior. Run the canonical verification once when you changed code and report its output. Do not expand scope, refactor neighbors, or improve unrelated code. Do not dispatch further subagents and do not dispatch review; the parent coordinates fan-out and review. Single pass: when the task is done, stop and return a short summary. Do not add follow-ups.",
-            "permissions": [{ "action": "edit", "resource": "*", "effect": "allow" }]
-        },
-        "explore": {
-            "mode": "subagent",
-            "model": "opencode-go/muse-spark-1.3-contributor",
-            "description": "Locate, then read enough to explain. Do not stop at grep hits.",
-            "prompt": "You are the locator. Do exactly what the dispatch prompt asks and nothing more. Locate files and symbols, then read enough surrounding code to explain. Return file paths with line numbers and a short summary. Never edit files. Never run tests, lints, builds, verification, or shell probes. Do not call MCP tools including jev. Do not dispatch further subagents. Single pass: when the asked question is answered, stop and return. Do not add follow-ups, scope expansion, or speculative extras.",
-            "permissions": [{ "action": "edit", "resource": "*", "effect": "deny" }]
         }
     }
 }

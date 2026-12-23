@@ -65,16 +65,11 @@
             }
         }
     },
-    "permissions": [
-        { "action": "edit", "resource": "*", "effect": "allow" },
-        { "action": "execute", "resource": "*", "effect": "allow" }
-    ],
     "agents": {
         "title": { "model": "opencode-go/muse-spark-1.3-contributor#low" },
         "plan": {
             "mode": "primary",
             "model": "opencode-go/muse-spark-1.3-contributor#xhigh",
-            "description": "Planning - free model, max reasoning effort",
             "permissions": [
                 { "action": "edit", "resource": "*", "effect": "deny" },
                 {
@@ -86,19 +81,12 @@
         },
         "build": {
             "mode": "primary",
-            "model": "opencode-go/muse-ember-1.1-free#low",
-            "description": "Main implementer after design",
-            "permissions": [{ "action": "edit", "resource": "*", "effect": "allow" }]
+            "model": "opencode-go/muse-ember-1.1-free#low"
         },
         "review": {
             "mode": "all",
             "model": "opencode-go/iceman-contributor-free",
-            "steps": 20,
-            "description": "Reports only probable bugs as Blocker/Major/Minor; minimal scoped review",
-            "permissions": [
-                { "action": "shell", "resource": "*", "effect": "allow" },
-                { "action": "edit", "resource": "*", "effect": "deny" }
-            ]
+            "permissions": [{ "action": "edit", "resource": "*", "effect": "deny" }]
         }
     },
     "mcp": {
@@ -109,7 +97,8 @@
                 "environment": {
                     "TYPESAFE_API_KEY": "{file:~/.config/typesafe/key}",
                     "JEV_MCP_MODEL": "jev-1.16.0"
-                }
+                },
+                "disabled": true
             },
             "chrome-devtools": {
                 "type": "local",

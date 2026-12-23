@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Offline tests for the opencode config seed and generator key handling.
 
-Checks that sites/opencode/config-generator/opencode.json.example matches
-the V2 schema (nested `mcp.servers`, `disabled` instead of `enabled`,
-`permissions` rule arrays, singular `agent`, `prompt`) with Jev gated off
-globally and enabled per-agent on build only. Also covers the generator's preference for the
-current keys over legacy ones. No home writes, no network.
+Checks that sites/opencode/config-generator/opencode.json.example is the
+minimal V2 config we run: `mcp.servers` with `disabled` instead of
+`enabled`, `permissions` rule arrays, `shell: pwsh`, and no custom agents.
+Also covers the generator's preference for the current keys over legacy
+ones. No home writes, no network.
 
 Run:  python sites/opencode/config-generator/test_opencode_example.py
 """
@@ -32,8 +32,6 @@ assert _spec is not None and _spec.loader is not None
 generate_config = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(generate_config)
 
-JEV_AGENTS = {"build"}
-
 
 def load_seed() -> dict[str, Any]:
     return json.loads(SEED_PATH.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
@@ -49,11 +47,15 @@ class SeedShape(unittest.TestCase):
         self.assertNotIn("agents", config)
         self.assertNotIn("tools", config)
         self.assertNotIn("permission", config)
+        self.assertNotIn("agent", config)
+        self.assertNotIn("default_agent", config)
         assert isinstance(config.get("mcp"), dict)
         self.assertIn("servers", config["mcp"])
         raw = SEED_PATH.read_text(encoding="utf-8")
-        self.assertNotIn('"system"', raw)
         self.assertNotIn('"enabled"', raw)
+
+    def test_shell_is_pwsh(self) -> None:
+        self.assertEqual(load_seed().get("shell"), "pwsh")
 
     def test_jev_mcp_disabled(self) -> None:
         config = load_seed()
@@ -86,81 +88,14 @@ class SeedShape(unittest.TestCase):
         )
         self.assertNotIn("disabled", chrome)
 
-    def test_chrome_devtools_not_gated(self) -> None:
+    def test_permissions_are_rule_arrays(self) -> None:
         config = load_seed()
-        rules = list(config["permissions"])
-        agents = config["agent"]
-        assert isinstance(agents, dict)
-        for agent in agents.values():
-            assert isinstance(agent, dict)
-            rules.extend(agent.get("permissions", []))
-        actions = [rule["action"] for rule in rules]
-        self.assertFalse(any("chrome-devtools_" in a for a in actions))
-
-    def test_jev_gated_off_globally(self) -> None:
-        config = load_seed()
-        rules = {(rule["action"], rule["effect"]) for rule in config["permissions"]}
-        self.assertIn(("execute", "deny"), rules)
-        self.assertIn(("jev-mcp_*", "deny"), rules)
-
-    def test_jev_enabled_only_on_build(self) -> None:
-        config = load_seed()
-        agents = config["agent"]
-        assert isinstance(agents, dict)
-        for name, agent in agents.items():
-            assert isinstance(agent, dict)
-            rules = [
-                (rule["action"], rule["effect"])
-                for rule in agent.get("permissions", [])
-                if rule["action"] == "jev-mcp_*"
-            ]
-            if name in JEV_AGENTS:
-                self.assertEqual(rules, [("jev-mcp_*", "allow")])
-            else:
-                self.assertEqual(rules, [])
-
-    def test_agents_use_current_keys(self) -> None:
-        config = load_seed()
-        agents = config["agent"]
-        assert isinstance(agents, dict)
-        for agent in agents.values():
-            assert isinstance(agent, dict)
-            self.assertIn(agent.get("mode"), ("primary", "subagent", "all"))
-            model = agent.get("model")
-            assert isinstance(model, str)
-            self.assertIn("/", model)
-            self.assertIn("description", agent)
-            # Every agent ships an explicit `prompt`; the rule is that
-            # no agent uses legacy `system`.
-            self.assertIn("prompt", agent)
-            self.assertNotIn("system", agent)
-            self.assertNotIn("permission", agent)
-            rules = agent.get("permissions")
-            assert isinstance(rules, list)
-            for rule in rules:
-                self.assertIn(rule.get("effect"), ("allow", "deny", "ask"))
-
-    def test_subagents_are_single_pass(self) -> None:
-        config = load_seed()
-        agents = config["agent"]
-        assert isinstance(agents, dict)
-        for name in ("general", "explore"):
-            agent = agents[name]
-            assert isinstance(agent, dict)
-            self.assertEqual(agent.get("mode"), "subagent")
-            prompt = agent.get("prompt")
-            assert isinstance(prompt, str)
-            self.assertIn("nothing more", prompt)
-            self.assertIn("Single pass", prompt)
-            self.assertIn("Do not dispatch further subagents", prompt)
-
-    def test_default_agent_is_primary(self) -> None:
-        config = load_seed()
-        agents = config["agent"]
-        assert isinstance(agents, dict)
-        default = config["default_agent"]
-        assert isinstance(default, str)
-        self.assertEqual(agents[default].get("mode"), "primary")
+        rules = config["permissions"]
+        assert isinstance(rules, list)
+        for rule in rules:
+            self.assertIn(rule.get("action"), ("edit", "execute"))
+            self.assertEqual(rule.get("resource"), "*")
+            self.assertEqual(rule.get("effect"), "allow")
 
     def test_no_small_model_jev_chat_unverified(self) -> None:
         config = load_seed()
@@ -215,11 +150,7 @@ class GeneratorKeys(unittest.TestCase):
 
     def test_validate_layer1_flags_bad_mode(self) -> None:
         config = copy.deepcopy(load_seed())
-        agents = config["agent"]
-        assert isinstance(agents, dict)
-        build = agents["build"]
-        assert isinstance(build, dict)
-        build["mode"] = "bogus"
+        config["agent"] = {"build": {"mode": "bogus"}}
         problems = generate_config.validate_layer1(config)
         self.assertTrue(any("build" in p for p in problems))
 
