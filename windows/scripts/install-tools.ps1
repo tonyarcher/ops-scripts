@@ -69,6 +69,8 @@ $Tools = @(
     @{ Id = 'mvdan.shfmt'; Cmd = 'shfmt' }
     @{ Id = 'hadolint.hadolint'; Cmd = 'hadolint' }
     @{ Id = 'tamasfe.taplo'; Cmd = 'taplo' }
+    @{ Id = 'Docker.DockerCLI'; Cmd = 'docker' }
+    @{ Id = 'Docker.DockerCompose'; Cmd = 'docker-compose' }
 )
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -442,6 +444,29 @@ function Install-PSScriptAnalyzer {
     }
 }
 
+function Install-DockerComposePlugin {
+    # winget installs docker-compose.exe as a standalone shim. The docker CLI
+    # finds `docker compose` only through a cli-plugin on its search path.
+    $src = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter 'docker-compose.exe' -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -notlike '*\Links\*' } |
+        Sort-Object LastWriteTime, FullName -Descending | Select-Object -First 1
+    if (-not $src) {
+        Write-Host '    skip: docker-compose.exe not found (winget Docker.DockerCompose)'
+        return
+    }
+    $dir = Join-Path $env:USERPROFILE '.docker\cli-plugins'
+    $dst = Join-Path $dir 'docker-compose.exe'
+    if ($DryRun) {
+        Write-Host "    would link $dst -> $($src.FullName)"
+        return
+    }
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    if (Test-Path $dst) { Remove-Item $dst -Force }
+    try { New-Item -ItemType HardLink -Path $dst -Target $src.FullName -ErrorAction Stop | Out-Null }
+    catch { Copy-Item $src.FullName $dst -Force }
+    Write-Host '    docker compose plugin ready'
+}
+
 function Install-ReviewToolset {
     Install-GoPkg 'github.com/zricethezav/gitleaks/v8@latest' 'gitleaks'
     Install-GoPkg 'github.com/google/osv-scanner/v2/cmd/osv-scanner@latest' 'osv-scanner'
@@ -465,6 +490,9 @@ foreach ($t in $Tools) {
         Install-WingetTool -Id $t.Id -Cmd $t.Cmd
     }
 }
+
+Write-Host '==> docker compose plugin (cli-plugins)'
+Install-DockerComposePlugin
 
 Write-Host '==> fzf (winget, go-build fallback)'
 Install-Fzf

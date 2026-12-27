@@ -5,6 +5,8 @@ description: Pick a task handler with one fast Jev decision call
 
 # Jev route
 
+> Status: `jev-mcp` is disabled in the global config. Skip this skill unless the server is re-enabled (`mcp.servers.jev-mcp.disabled: false`); route by rule instead.
+
 Use this skill when the next handler is ambiguous. Use `jev_decide`: Jev
 settles one bounded choice among 2-6 candidates and returns escape hatches
 when a preference or fact is missing. It cannot invent a handler or write a

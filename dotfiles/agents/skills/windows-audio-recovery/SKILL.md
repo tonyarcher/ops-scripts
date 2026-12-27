@@ -38,7 +38,11 @@ a wedged or disabled Realtek codec, not a wrong default device.
 - If the endpoint and services are fine but the amp stays silent, reboot.
   That is the reliable fix for a wedged amp.
 - `windows/scripts/restart-audio.ps1` in ops-scripts is the intended
-  restart helper. Run it at most once per attempt.
+  restart helper (`-NoPause` for unattended runs). Run it at most once per
+  attempt. After suspend, the Cirrus amp often dies and the tiny
+  motherboard speaker takes over ("no speaker found" on boot); this recurs
+  on every resume, so a logon-triggered elevated task `RestartAudioOnResume`
+  can automate the fix. It needs admin to register.
 
 ## Guardrails
 

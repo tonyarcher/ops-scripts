@@ -87,8 +87,8 @@ _If you are unsure of the user's configuration, ask the user to provide their cu
 
 If the issue is still unclear, run diagnostic commands to test the server directly:
 
-- Run `npx chrome-devtools-mcp@latest --help` to verify the installation and Node.js environment.
-- If you need more information, run `NODE_DEBUG=* npx chrome-devtools-mcp@latest --logFile=/tmp/cdm-test.log` to capture verbose logs. Analyze the output for errors.
+- Run `npx chrome-devtools-mcp@1.17.0 --help` to verify the installation and Node.js environment.
+- If you need more information, run `NODE_DEBUG=* npx chrome-devtools-mcp@1.17.0 --logFile=/tmp/cdm-test.log` to capture verbose logs. Analyze the output for errors.
 
 ### Step 6: Check GitHub for Existing Issues
 

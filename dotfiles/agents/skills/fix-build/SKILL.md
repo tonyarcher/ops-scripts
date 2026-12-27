@@ -20,6 +20,11 @@ build issues. Scope defaults to the repo's current integration branch (webapp-wo
       change, scroll-budget long-task counts (8 vs budget 6, later 10),
       Gradle Kotlin POM fetch failures. Rerun the single job once;
       only change code when the same failure reproduces on rerun.
+    - External infra failures are not code bugs: Adoptium
+      `api.adoptium.net` 403 "API temporarily offline" breaks setup-java;
+      Dependabot `dependency_not_found` on a missing snapshot dependency
+      is a GitHub dependency-graph mismatch. Report these separately from
+      `develop` CI status.
     - Read the failing logs. Name the root cause before touching code.
     - Capture full gate/push output to a file when diagnosing.
       Never tail-filter it (`Select-Object -Last`, `tail`): the
@@ -51,7 +56,9 @@ build issues. Scope defaults to the repo's current integration branch (webapp-wo
 4. **Gate and review**
     - Skip the jev-gate skill: jev-mcp is disabled in the global config.
     - Dispatch review on the full uncommitted diff until APPROVE.
-      Fix REQUEST-CHANGES findings, re-verify, and re-dispatch.
+      Fix REQUEST-CHANGES findings, re-verify, and re-dispatch. The
+      `review` agent denies `shell`, `execute`, and `edit` and has no step
+      limit; it reads files directly. Do not give it scripts or test tools.
 
 5. **Push and monitor**
     - Conventional commit. Push per repo convention. webapp-workbench:

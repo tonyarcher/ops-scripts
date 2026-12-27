@@ -12,6 +12,8 @@ description: >
 
 # Build with TypeSafe
 
+> Status: `jev-mcp` is disabled in the global config (2026-12-23). The question-design guidance below still applies when building TypeSafe/System One features, but do not call `jev_*` tools or require them in a gate.
+
 TypeSafe's **Jev**, the first public **System One model**, answers typed questions about state your
 application supplies. State is the text, images, and application data your code sends with a
 request. Jev can answer a Choice among options, a Noul (the probability that a statement is true), a

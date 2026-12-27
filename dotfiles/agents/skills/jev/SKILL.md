@@ -5,9 +5,11 @@ description: Conventions for the Jev judgment tools. Use when screening fetched 
 
 # Jev
 
+> Status: `jev-mcp` is disabled in the global `opencode.json` (2026-12-23, user: "let's stop using jev"). Do not call `jev_*` tools or require them in a gate unless the server is re-enabled. Use normal deterministic checks and the `review` agent instead.
+
 Twelve tools built on TypeSafe's Jev. They return typed judgments and probabilities. The tools advise. You enforce policy.
 
-**Call the matching tool for verification and guardrail-class judgments — `jev_verify`, `jev_screen`, `jev_review`, `jev_gate` — even when the answer looks obvious from your own reading.** That is exactly the moment agents skip the call and get it wrong: the off-by-one that looked fine, the injection that read like instructions, the "tests pass" that did not. For semantic selection (`jev_find`, `jev_rerank`, `jev_classify`), prefer the tool whenever the choice is by meaning rather than by exact string; when a regex or an exact-match search decides it deterministically, use that instead.
+**When the server is enabled, call the matching tool for verification and guardrail-class judgments — `jev_verify`, `jev_screen`, `jev_review`, `jev_gate` — even when the answer looks obvious from your own reading.** That is exactly the moment agents skip the call and get it wrong: the off-by-one that looked fine, the injection that read like instructions, the "tests pass" that did not. For semantic selection (`jev_find`, `jev_rerank`, `jev_classify`), prefer the tool whenever the choice is by meaning rather than by exact string; when a regex or an exact-match search decides it deterministically, use that instead.
 
 ## Choose the tool
 

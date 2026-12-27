@@ -5,6 +5,8 @@ description: Rank changed files for review with Jev classification and reranking
 
 # Jev review triage
 
+> Status: `jev-mcp` is disabled in the global config. Skip this skill unless the server is re-enabled (`mcp.servers.jev-mcp.disabled: false`); read the full diff directly.
+
 Use this skill before the deep review read. It sets review order and depth. It
 does not replace reading the full diff and the surrounding code. Use
 `jev_classify` to assign each changed file a review depth, and `jev_rerank`

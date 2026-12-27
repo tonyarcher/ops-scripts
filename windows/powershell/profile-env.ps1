@@ -153,6 +153,11 @@ if (Test-Path "$HOME\AppData\Roaming\npm") { Add-PathPrefix "$HOME\AppData\Roami
 #      Add-PathPrefix "$HOME\tools\bin"
 # ---------------------------------------------------------------------------
 
+# Docker engine running in WSL Ubuntu (tcp bound to 127.0.0.1 only by
+# /etc/systemd/system/docker.service.d/tcp.conf). Profile-scoped on purpose:
+# other apps keep their own Docker context. Unset it to use Docker Desktop.
+if (-not $env:DOCKER_HOST) { $env:DOCKER_HOST = 'tcp://127.0.0.1:2375' }
+
 # ---------------------------------------------------------------------------
 #  Misc environment
 # ---------------------------------------------------------------------------

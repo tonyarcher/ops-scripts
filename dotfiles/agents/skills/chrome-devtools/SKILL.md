@@ -5,7 +5,7 @@ description: Uses Chrome DevTools via MCP for efficient debugging, troubleshooti
 
 ## Core Concepts
 
-**Browser lifecycle**: Browser starts automatically on first tool call using a persistent Chrome profile. Configure via CLI args in the MCP server configuration: `npx chrome-devtools-mcp@latest --help`.
+**Browser lifecycle**: Browser starts automatically on first tool call using a persistent Chrome profile. Configure via CLI args in the MCP server configuration: `npx chrome-devtools-mcp@1.17.0 --help` (pin the version; avoid `@latest`, per local config).
 Additional tooling can be enabled by providing the following flags:
 
 - For extension tooling, use the `--categoryExtensions` flag.
@@ -49,10 +49,17 @@ You can send multiple tool calls in parallel, but maintain correct order: naviga
 >
 > ```json
 > {
->   "mcpServers": {
->     "chrome-devtools": {
->       "command": "npx",
->       "args": ["chrome-devtools-mcp@latest", "--categoryExtensions"]
+>   "mcp": {
+>     "servers": {
+>       "chrome-devtools": {
+>         "type": "local",
+>         "command": [
+>           "npx",
+>           "-y",
+>           "chrome-devtools-mcp@1.17.0",
+>           "--categoryExtensions"
+>         ]
+>       }
 >     }
 >   }
 > }

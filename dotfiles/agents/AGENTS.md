@@ -316,8 +316,14 @@ service. Browser IndexedDB/localStorage is not this rule.
 
 Runtime by machine:
 
-- **Windows** and **Linux GUI**: Docker Desktop for _local_ engine work. Talk to
+- **Windows**: Docker Engine in WSL2 (set up with `windows/scripts/setup-docker-wsl.ps1`). **Linux GUI**: Docker Desktop for _local_ engine work. Talk to
   it with `docker` / `docker compose`. Do not install or assume Rancher Desktop.
+  Keep the default WSL memory settings; do not create or raise `.wslconfig`.
+  Start the distro first (`wsl -d Ubuntu`) if local `docker` cannot connect;
+  a stopped distro has no engine. When the default Windows engine is the
+  unmounted npipe, point `DOCKER_HOST` at `tcp://127.0.0.1:2375` inside the
+  running WSL distro. Run `wsl --shutdown` when finished with local Docker to
+  release the VM's memory.
 - **Linux server** (no GUI): Docker Engine + the compose plugin. This is also
   the **remote** daemon GUI machines deploy to. No Docker Desktop there, no
   Kubernetes unless the repo already has manifests.
@@ -331,8 +337,8 @@ defines them. Do not `docker context` shuffle or publish the remote sock on the
 LAN. The tunnel is plaintext on localhost; the SSH hop is the trust boundary.
 
 Do not invent Swarm, k3s, or Helm unless the repo already has them. If local
-`docker` fails on a GUI box, start Docker Desktop — do not rewrite the stack to
-podman. If a remote deploy fails, check the tunnel first, not the Dockerfiles.
+`docker` fails on Windows, start the WSL distro (`wsl -d Ubuntu`) or run
+`windows/scripts/setup-docker-wsl.ps1` — do not rewrite the stack to podman. If a remote deploy fails, check the tunnel first, not the Dockerfiles.
 
 - Prefer the repo’s deploy script (`deploy.sh`, `deploy.ps1`, or the compose
   file) over ad-hoc `docker run` / `docker build`.
@@ -354,7 +360,7 @@ podman. If a remote deploy fails, check the tunnel first, not the Dockerfiles.
   **JRE** image. Do not download Gradle or a JDK in Docker for those services.
 - **Never push images to a registry** (Docker Hub, GHCR, ECR, or otherwise).
   We do not like registries. Build from the git tree on the engine that will
-  run the containers (local Docker Desktop or the remote daemon via the tunnel) and
+  run the containers (the local WSL engine or the remote daemon via the tunnel) and
   `compose up`. Do not `docker push`, do not tag for a registry, do not add
   `image: org/name` that implies a pull. Compose `build:` from the repo.
 - Agents do not change live servers or open extra published ports unless the

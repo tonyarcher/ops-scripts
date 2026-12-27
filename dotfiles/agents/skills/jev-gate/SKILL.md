@@ -5,6 +5,8 @@ description: Run the Jev completion gate on a finished diff before dispatching i
 
 # Jev diff gate
 
+> Status: `jev-mcp` is disabled in the global config. Skip this gate unless the server is re-enabled (`mcp.servers.jev-mcp.disabled: false`); proceed directly to independent review.
+
 Use this skill after verification passes and before dispatching the `review`
 subagent. Use the `jev_gate` tool: patch review plus completion claims
 verified against evidence you supply, in one call. Jev returns typed
